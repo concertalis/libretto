@@ -1,0 +1,8 @@
+version = 1
+protocol = "auto"
+timeout = "60s"
+connect_timeout = "60s"
+
+[profiles.libretto]
+command = ["bin/libretto", "mcp", "serve", "--root", "testdata/protocol/mcp/workspace"]
+protocol = "auto"

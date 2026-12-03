@@ -1,0 +1,6 @@
+@template Landing(name: string)
+@render Card(title: name, variant: "danger")
+    @slot body
+        <p>Hello {{ name }}</p>
+    @end
+@end

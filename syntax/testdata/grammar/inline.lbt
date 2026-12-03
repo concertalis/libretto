@@ -1,0 +1,3 @@
+@template Inline(ok: bool)
+<p>@if ok <b>yes</b> @end</p>
+<p>@render body</p>

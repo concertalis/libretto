@@ -1,0 +1,2 @@
+@template UrlConcat(value: string)
+<a href="/search?q={{ value }}">x</a>

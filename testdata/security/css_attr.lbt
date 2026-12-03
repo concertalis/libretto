@@ -1,0 +1,2 @@
+@template CssAttr(value: string)
+<p style="color: {{ value }}">x</p>

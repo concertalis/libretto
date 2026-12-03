@@ -1,0 +1,2 @@
+@template EventHandler(value: string)
+<button onclick="{{ value }}" title="{{ value }}">x</button>

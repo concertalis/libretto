@@ -1,0 +1,2 @@
+@template JsBody(value: string)
+<script>var x = "{{ value }}";</script>

@@ -1,0 +1,2 @@
+@template Complete(title: string, subtitle: string)
+<p>{{ title }}</p>

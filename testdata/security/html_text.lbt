@@ -1,0 +1,2 @@
+@template HtmlText(value: string)
+<p>{{ value }}</p>

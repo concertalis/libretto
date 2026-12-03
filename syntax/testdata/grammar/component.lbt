@@ -1,0 +1,10 @@
+@component Card(title: string, variant: enum("default", "danger") = "default")
+@slot body: HTML required
+@slot footer: HTML optional
+<article class="card card-{{ variant }}">
+    <h2>{{ title }}</h2>
+    @render body
+    @if footer.exists
+        <footer>@render footer</footer>
+    @end
+</article>

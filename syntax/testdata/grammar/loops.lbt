@@ -1,0 +1,12 @@
+@template Loops(items: list(string), lookup: map(string, int))
+@for item in items
+    <p>{{ item }}</p>
+@empty
+    <p>none</p>
+@end
+@for i, item in items
+    <p>{{ i }}</p>
+@end
+@for key, value in lookup
+    <p>{{ key }}</p>
+@end

@@ -1,0 +1,77 @@
+# drun (do-run) CLI is a fast, semantic task runner with
+# its own powerful automation language. Effortless tasks, serious speed.
+# Learn more at https://github.com/phillarmonic/drun
+
+version: 2.0
+
+project "libretto" version "0.1.0":
+	requires tools:
+		go
+		uv
+		golangci-lint provision
+		gosec provision
+		govulncheck provision
+
+task "default" means "Show available project automation":
+	info "Run xdrun --list to inspect tasks"
+
+task "format" means "Format Go source files":
+	run "gofmt -w ."
+
+task "vet" means "Run Go static analysis":
+	run "go vet ./..."
+
+task "lint" means "Check formatting and lint Go source":
+	run "test -z \"$(gofmt -l .)\""
+	run "golangci-lint run ./..."
+
+task "test" means "Run the Go test suite":
+	run "go test ./..."
+
+task "build" means "Build the libretto binary into bin":
+	run "go build -o bin/ ./cmd/libretto"
+
+task "install" means "Install the libretto CLI":
+	run "go install ./cmd/libretto"
+
+task "package" means "Package the libretto binary into dist":
+	call task "build"
+	run "mkdir -p dist"
+	run "tar -czf dist/libretto.tar.gz -C bin libretto"
+
+task "security" means "Run vulnerability and source security checks":
+	run "govulncheck ./..."
+	run "gosec -severity high -confidence medium ./..."
+
+task "docs" means "Serve documentation with live reload":
+	run "uv run zensical serve" attached
+
+task "docs:build" means "Build the documentation site":
+	run "uv run zensical build --clean --strict"
+
+task "graph" means "Refresh the project knowledge graph":
+	requires tools:
+		graphify
+	run "graphify update ."
+
+task "protocol" means "Run the LSP and MCP protocol gates":
+	requires tools:
+		lspdev
+		mcpdev
+	call task "build"
+	run "lspdev check --workspace testdata/protocol/lsp/workspace --no-commands --spec all"
+	run "lspdev test testdata/protocol/lsp"
+	run "lspdev diff testdata/protocol/baseline/lsp.json --profile libretto"
+	run "mcpdev --profile libretto inspect"
+	run "mcpdev --fail-on-tool-error test testdata/protocol/mcp"
+	run "mcpdev diff testdata/protocol/baseline/mcp.json --profile libretto"
+	success "The LSP and MCP protocol gates passed."
+
+task "ci" mode "ci" means "Run all required project checks":
+	call task "vet"
+	call task "lint"
+	call task "test"
+	call task "build"
+	call task "security"
+	call task "docs:build"
+	success "All local verification tasks completed successfully."

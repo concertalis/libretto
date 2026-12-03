@@ -1,0 +1,2 @@
+@template WrongTrusted(value: string)
+<p>{{ jsValue(value) }}</p>

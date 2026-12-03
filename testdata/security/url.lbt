@@ -1,0 +1,2 @@
+@template Url(value: string)
+<a href="{{ value }}">x</a>

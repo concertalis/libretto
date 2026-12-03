@@ -1,0 +1,301 @@
+# yaml-language-server: $schema=https://phillarmonic.github.io/mcpdev/schema/suite.v1.json
+schema_version: 1
+name: libretto-mcp
+target:
+  profile: libretto
+protocol: auto
+defaults:
+  timeout: 60s
+  connect_timeout: 60s
+cases:
+  - name: inventory-is-complete
+    steps:
+      - inspect:
+          kind: all
+        assert:
+          - equal:
+              path: $.ok
+              value: true
+          - json_path:
+              path: $.result.tools[*]
+              exists: true
+              count: 14
+          - contains:
+              path: $.result.tools[*].name
+              value: template.replace_node
+
+  - name: catalog-reports-a-revision
+    steps:
+      - call:
+          tool: template.catalog
+          arguments: {}
+        assert:
+          - equal:
+              path: $.result.isError
+              value: false
+          - json_path:
+              path: $.result.structured.templates[*]
+              exists: true
+          - json_path:
+              path: $.result.structured.revision
+              exists: true
+
+  - name: describe-a-template
+    steps:
+      - call:
+          tool: template.describe
+          arguments:
+            template: Card
+        assert:
+          - equal:
+              path: $.result.isError
+              value: false
+          - equal:
+              path: $.result.structured.name
+              value: Card
+          - contains:
+              path: $.result.structured.props[*].name
+              value: title
+
+  - name: validate-reports-diagnostics
+    steps:
+      - call:
+          tool: template.validate
+          arguments:
+            file: views/broken.lbt
+        assert:
+          - equal:
+              path: $.result.isError
+              value: false
+          - contains:
+              path: $.result.structured.diagnostics[*].code
+              value: LB2001
+
+  - name: render-a-static-template
+    steps:
+      - call:
+          tool: template.render
+          arguments:
+            template: Render
+        assert:
+          - equal:
+              path: $.result.isError
+              value: false
+          - contains:
+              path: $.result.structured.html
+              value: hello
+
+  - name: read-only-tools-return-structured-results
+    steps:
+      - call:
+          tool: template.ast
+          arguments:
+            file: views/card.lbt
+        assert:
+          - equal:
+              path: $.result.isError
+              value: false
+          - json_path:
+              path: $.result.structured.ast
+              exists: true
+      - call:
+          tool: template.dependencies
+          arguments:
+            file: views/card.lbt
+        assert:
+          - equal:
+              path: $.result.isError
+              value: false
+          - json_path:
+              path: $.result.structured.imports
+              exists: true
+      - call:
+          tool: template.references
+          arguments:
+            symbol: title
+        assert:
+          - equal:
+              path: $.result.isError
+              value: false
+          - json_path:
+              path: $.result.structured.references[*]
+              exists: true
+      - call:
+          tool: template.diff
+          arguments:
+            file: views/card.lbt
+            text: "@template Card(title: string)\n<p>{{ title }}</p>\n"
+        assert:
+          - equal:
+              path: $.result.isError
+              value: false
+          - contains:
+              path: $.result.structured.diff
+              value: "+"
+      - call:
+          tool: template.preview
+          arguments:
+            file: views/card.lbt
+            text: "@template Card(title: string)\n<p>{{ title }}</p>\n"
+        assert:
+          - equal:
+              path: $.result.isError
+              value: false
+          - contains:
+              path: $.result.structured.diff
+              value: "+"
+      - call:
+          tool: template.test
+          arguments: {}
+        assert:
+          - equal:
+              path: $.result.isError
+              value: false
+          - json_path:
+              path: $.result.structured.tests
+              exists: true
+
+  - name: accessibility-returns-findings
+    steps:
+      - call:
+          tool: template.accessibility
+          arguments:
+            file: views/card.lbt
+        assert:
+          - equal:
+              path: $.result.isError
+              value: false
+          - json_path:
+              path: $.result.structured.findings
+              exists: true
+
+  - name: replace-requires-an-expected-revision
+    steps:
+      - call:
+          tool: template.replace_node
+          arguments:
+            file: views/card.lbt
+            old: Card
+            new: Profile
+        expect_failure:
+          category: tool_error
+        assert:
+          - equal:
+              path: $.result.isError
+              value: true
+          - equal:
+              path: $.result.structured.code
+              value: EXPECTED_REVISION_REQUIRED
+
+  - name: replace-preview-returns-a-diff
+    steps:
+      - call:
+          tool: template.catalog
+          arguments: {}
+        capture:
+          - {name: revision, path: $.result.structured.revision}
+      - call:
+          tool: template.replace_node
+          arguments:
+            file: views/card.lbt
+            old: Card
+            new: Profile
+            expected_revision: "${revision}"
+            confirm: false
+        assert:
+          - equal:
+              path: $.result.isError
+              value: false
+          - equal:
+              path: $.result.structured.applied
+              value: false
+          - contains:
+              path: $.result.structured.diff
+              value: "-"
+          - contains:
+              path: $.result.structured.diff
+              value: "+"
+
+  - name: extract-preview-returns-a-diff
+    steps:
+      - call:
+          tool: template.catalog
+          arguments: {}
+        capture:
+          - {name: revision, path: $.result.structured.revision}
+      - call:
+          tool: template.extract_component
+          arguments:
+            file: views/card.lbt
+            old: "<h1>{{ title }}</h1>"
+            name: Profile
+            expected_revision: "${revision}"
+            confirm: false
+        assert:
+          - equal:
+              path: $.result.isError
+              value: false
+          - equal:
+              path: $.result.structured.applied
+              value: false
+          - contains:
+              path: $.result.structured.diff
+              value: "+@component Profile()"
+
+  - name: rename-slot-preview-returns-a-diff
+    steps:
+      - call:
+          tool: template.catalog
+          arguments: {}
+        capture:
+          - {name: revision, path: $.result.structured.revision}
+      - call:
+          tool: template.rename_slot
+          arguments:
+            file: views/panel.lbt
+            old: body
+            new: content
+            expected_revision: "${revision}"
+            confirm: false
+        assert:
+          - equal:
+              path: $.result.isError
+              value: false
+          - equal:
+              path: $.result.structured.applied
+              value: false
+          - contains:
+              path: $.result.structured.diff
+              value: "-@slot body"
+          - contains:
+              path: $.result.structured.diff
+              value: "+@slot content"
+
+  - name: missing-required-argument-is-a-tool-error
+    steps:
+      - call:
+          tool: template.describe
+          arguments: {}
+        expect_failure:
+          category: tool_error
+        assert:
+          - equal:
+              path: $.result.isError
+              value: true
+          - equal:
+              path: $.result.structured.code
+              value: INVALID_ARGUMENT
+          - contains:
+              path: $.result.structured.message
+              value: template
+
+  - name: unknown-tool-is-a-protocol-error
+    steps:
+      - call:
+          tool: template.not_a_tool
+          arguments: {}
+        expect_failure:
+          category: protocol
+        assert:
+          - error_category:
+              equals: protocol

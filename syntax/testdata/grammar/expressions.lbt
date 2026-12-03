@@ -1,0 +1,5 @@
+@template Exprs(n: int, ok: bool, name: string)
+<p>{{ n + 1 * 2 }}</p>
+<p>{{ !ok || n >= 3 && n != 4 }}</p>
+<p>{{ helper(name, 2) }}</p>
+<p>{{ name }}</p>

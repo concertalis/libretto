@@ -1,0 +1,8 @@
+@template Elements()
+<section class='one two' hidden>
+    <img src="/a.png" alt="A">
+    <br>
+    <input disabled>
+    <!-- an output comment -->
+    <custom-element data-x="1">text</custom-element>
+</section>

@@ -1,0 +1,6 @@
+@import app.viewmodels.UserView
+@template UserProfile(user: UserView, canAdminister: bool)
+<h1>{{ user.Name }}</h1>
+@if canAdminister
+    <a href="{{ route("admin_dashboard") }}">Administration</a>
+@end

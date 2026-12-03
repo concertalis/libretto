@@ -1,0 +1,2 @@
+@template Card(headline: string)
+<h1>{{ headline }}</h1>

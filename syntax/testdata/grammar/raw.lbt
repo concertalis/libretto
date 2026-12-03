@@ -1,0 +1,8 @@
+@template Raw(ok: bool)
+<pre>
+    @if ok
+        keep
+    @end
+</pre>
+<script>const x = {{ 1 + 2 }};</script>
+<textarea>plain text</textarea>

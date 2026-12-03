@@ -1,0 +1,2 @@
+@template WrongTrustedAttr(html: HTML)
+<p title="{{ html }}">x</p>

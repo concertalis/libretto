@@ -1,0 +1,2 @@
+@template CssBody(value: string)
+<style>.x { color: {{ value }}; }</style>

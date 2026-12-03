@@ -1,0 +1,13 @@
+@component Panel(title: string)
+@slot default: HTML optional
+@slot footer: HTML optional
+<section>
+    @render Card(title: title)
+        @slot default
+            <p>Body</p>
+        @end
+        @slot footer
+            <small>Footer</small>
+        @end
+    @end
+</section>

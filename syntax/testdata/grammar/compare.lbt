@@ -1,0 +1,7 @@
+@template Compare(n: int)
+@if n<1
+<p>small</p>
+@end
+@if n < 2
+<p>smaller</p>
+@end

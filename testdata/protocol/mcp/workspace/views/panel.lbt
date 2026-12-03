@@ -1,0 +1,3 @@
+@component Panel()
+@slot body: HTML required
+<section>@render body</section>

@@ -1,0 +1,2 @@
+@template Format(title: string)
+<p>{{ title }}</p>

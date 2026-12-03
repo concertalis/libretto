@@ -1,0 +1,1439 @@
+{
+  "schema": "libretto.tokens.v1",
+  "version": "0.1.0",
+  "files": [
+    {
+      "file": "testdata/protocol/lsp/workspace/views/broken.lbt",
+      "tokens": [
+        {
+          "kind": "At",
+          "text": "@",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/broken.lbt",
+            "start_line": 1,
+            "start_column": 1,
+            "end_line": 1,
+            "end_column": 2
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "template",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/broken.lbt",
+            "start_line": 1,
+            "start_column": 2,
+            "end_line": 1,
+            "end_column": 10
+          }
+        },
+        {
+          "kind": "Space",
+          "text": " ",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/broken.lbt",
+            "start_line": 1,
+            "start_column": 10,
+            "end_line": 1,
+            "end_column": 11
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "Broken",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/broken.lbt",
+            "start_line": 1,
+            "start_column": 11,
+            "end_line": 1,
+            "end_column": 17
+          }
+        },
+        {
+          "kind": "LParen",
+          "text": "(",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/broken.lbt",
+            "start_line": 1,
+            "start_column": 17,
+            "end_line": 1,
+            "end_column": 18
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "title",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/broken.lbt",
+            "start_line": 1,
+            "start_column": 18,
+            "end_line": 1,
+            "end_column": 23
+          }
+        },
+        {
+          "kind": "Colon",
+          "text": ":",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/broken.lbt",
+            "start_line": 1,
+            "start_column": 23,
+            "end_line": 1,
+            "end_column": 24
+          }
+        },
+        {
+          "kind": "Space",
+          "text": " ",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/broken.lbt",
+            "start_line": 1,
+            "start_column": 24,
+            "end_line": 1,
+            "end_column": 25
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "string",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/broken.lbt",
+            "start_line": 1,
+            "start_column": 25,
+            "end_line": 1,
+            "end_column": 31
+          }
+        },
+        {
+          "kind": "RParen",
+          "text": ")",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/broken.lbt",
+            "start_line": 1,
+            "start_column": 31,
+            "end_line": 1,
+            "end_column": 32
+          }
+        },
+        {
+          "kind": "HeaderEnd",
+          "text": "\n",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/broken.lbt",
+            "start_line": 1,
+            "start_column": 32,
+            "end_line": 2,
+            "end_column": 1
+          }
+        },
+        {
+          "kind": "OpenTag",
+          "text": "\u003c",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/broken.lbt",
+            "start_line": 2,
+            "start_column": 1,
+            "end_line": 2,
+            "end_column": 2
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "p",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/broken.lbt",
+            "start_line": 2,
+            "start_column": 2,
+            "end_line": 2,
+            "end_column": 3
+          }
+        },
+        {
+          "kind": "TagEnd",
+          "text": "\u003e",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/broken.lbt",
+            "start_line": 2,
+            "start_column": 3,
+            "end_line": 2,
+            "end_column": 4
+          }
+        },
+        {
+          "kind": "InterpOpen",
+          "text": "{{",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/broken.lbt",
+            "start_line": 2,
+            "start_column": 4,
+            "end_line": 2,
+            "end_column": 6
+          }
+        },
+        {
+          "kind": "Space",
+          "text": " ",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/broken.lbt",
+            "start_line": 2,
+            "start_column": 6,
+            "end_line": 2,
+            "end_column": 7
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "missing",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/broken.lbt",
+            "start_line": 2,
+            "start_column": 7,
+            "end_line": 2,
+            "end_column": 14
+          }
+        },
+        {
+          "kind": "Space",
+          "text": " ",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/broken.lbt",
+            "start_line": 2,
+            "start_column": 14,
+            "end_line": 2,
+            "end_column": 15
+          }
+        },
+        {
+          "kind": "InterpClose",
+          "text": "}}",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/broken.lbt",
+            "start_line": 2,
+            "start_column": 15,
+            "end_line": 2,
+            "end_column": 17
+          }
+        },
+        {
+          "kind": "CloseTag",
+          "text": "\u003c/",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/broken.lbt",
+            "start_line": 2,
+            "start_column": 17,
+            "end_line": 2,
+            "end_column": 19
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "p",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/broken.lbt",
+            "start_line": 2,
+            "start_column": 19,
+            "end_line": 2,
+            "end_column": 20
+          }
+        },
+        {
+          "kind": "TagEnd",
+          "text": "\u003e",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/broken.lbt",
+            "start_line": 2,
+            "start_column": 20,
+            "end_line": 2,
+            "end_column": 21
+          }
+        },
+        {
+          "kind": "Text",
+          "text": "\n",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/broken.lbt",
+            "start_line": 2,
+            "start_column": 21,
+            "end_line": 3,
+            "end_column": 1
+          }
+        },
+        {
+          "kind": "EOF",
+          "text": "",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/broken.lbt",
+            "start_line": 3,
+            "start_column": 1,
+            "end_line": 3,
+            "end_column": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "testdata/protocol/lsp/workspace/views/card.lbt",
+      "tokens": [
+        {
+          "kind": "At",
+          "text": "@",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/card.lbt",
+            "start_line": 1,
+            "start_column": 1,
+            "end_line": 1,
+            "end_column": 2
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "template",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/card.lbt",
+            "start_line": 1,
+            "start_column": 2,
+            "end_line": 1,
+            "end_column": 10
+          }
+        },
+        {
+          "kind": "Space",
+          "text": " ",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/card.lbt",
+            "start_line": 1,
+            "start_column": 10,
+            "end_line": 1,
+            "end_column": 11
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "Card",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/card.lbt",
+            "start_line": 1,
+            "start_column": 11,
+            "end_line": 1,
+            "end_column": 15
+          }
+        },
+        {
+          "kind": "LParen",
+          "text": "(",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/card.lbt",
+            "start_line": 1,
+            "start_column": 15,
+            "end_line": 1,
+            "end_column": 16
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "title",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/card.lbt",
+            "start_line": 1,
+            "start_column": 16,
+            "end_line": 1,
+            "end_column": 21
+          }
+        },
+        {
+          "kind": "Colon",
+          "text": ":",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/card.lbt",
+            "start_line": 1,
+            "start_column": 21,
+            "end_line": 1,
+            "end_column": 22
+          }
+        },
+        {
+          "kind": "Space",
+          "text": " ",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/card.lbt",
+            "start_line": 1,
+            "start_column": 22,
+            "end_line": 1,
+            "end_column": 23
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "string",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/card.lbt",
+            "start_line": 1,
+            "start_column": 23,
+            "end_line": 1,
+            "end_column": 29
+          }
+        },
+        {
+          "kind": "RParen",
+          "text": ")",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/card.lbt",
+            "start_line": 1,
+            "start_column": 29,
+            "end_line": 1,
+            "end_column": 30
+          }
+        },
+        {
+          "kind": "HeaderEnd",
+          "text": "\n",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/card.lbt",
+            "start_line": 1,
+            "start_column": 30,
+            "end_line": 2,
+            "end_column": 1
+          }
+        },
+        {
+          "kind": "OpenTag",
+          "text": "\u003c",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/card.lbt",
+            "start_line": 2,
+            "start_column": 1,
+            "end_line": 2,
+            "end_column": 2
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "h1",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/card.lbt",
+            "start_line": 2,
+            "start_column": 2,
+            "end_line": 2,
+            "end_column": 4
+          }
+        },
+        {
+          "kind": "TagEnd",
+          "text": "\u003e",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/card.lbt",
+            "start_line": 2,
+            "start_column": 4,
+            "end_line": 2,
+            "end_column": 5
+          }
+        },
+        {
+          "kind": "InterpOpen",
+          "text": "{{",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/card.lbt",
+            "start_line": 2,
+            "start_column": 5,
+            "end_line": 2,
+            "end_column": 7
+          }
+        },
+        {
+          "kind": "Space",
+          "text": " ",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/card.lbt",
+            "start_line": 2,
+            "start_column": 7,
+            "end_line": 2,
+            "end_column": 8
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "title",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/card.lbt",
+            "start_line": 2,
+            "start_column": 8,
+            "end_line": 2,
+            "end_column": 13
+          }
+        },
+        {
+          "kind": "Space",
+          "text": " ",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/card.lbt",
+            "start_line": 2,
+            "start_column": 13,
+            "end_line": 2,
+            "end_column": 14
+          }
+        },
+        {
+          "kind": "InterpClose",
+          "text": "}}",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/card.lbt",
+            "start_line": 2,
+            "start_column": 14,
+            "end_line": 2,
+            "end_column": 16
+          }
+        },
+        {
+          "kind": "CloseTag",
+          "text": "\u003c/",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/card.lbt",
+            "start_line": 2,
+            "start_column": 16,
+            "end_line": 2,
+            "end_column": 18
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "h1",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/card.lbt",
+            "start_line": 2,
+            "start_column": 18,
+            "end_line": 2,
+            "end_column": 20
+          }
+        },
+        {
+          "kind": "TagEnd",
+          "text": "\u003e",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/card.lbt",
+            "start_line": 2,
+            "start_column": 20,
+            "end_line": 2,
+            "end_column": 21
+          }
+        },
+        {
+          "kind": "Text",
+          "text": "\n",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/card.lbt",
+            "start_line": 2,
+            "start_column": 21,
+            "end_line": 3,
+            "end_column": 1
+          }
+        },
+        {
+          "kind": "EOF",
+          "text": "",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/card.lbt",
+            "start_line": 3,
+            "start_column": 1,
+            "end_line": 3,
+            "end_column": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "testdata/protocol/lsp/workspace/views/complete.lbt",
+      "tokens": [
+        {
+          "kind": "At",
+          "text": "@",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/complete.lbt",
+            "start_line": 1,
+            "start_column": 1,
+            "end_line": 1,
+            "end_column": 2
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "template",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/complete.lbt",
+            "start_line": 1,
+            "start_column": 2,
+            "end_line": 1,
+            "end_column": 10
+          }
+        },
+        {
+          "kind": "Space",
+          "text": " ",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/complete.lbt",
+            "start_line": 1,
+            "start_column": 10,
+            "end_line": 1,
+            "end_column": 11
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "Complete",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/complete.lbt",
+            "start_line": 1,
+            "start_column": 11,
+            "end_line": 1,
+            "end_column": 19
+          }
+        },
+        {
+          "kind": "LParen",
+          "text": "(",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/complete.lbt",
+            "start_line": 1,
+            "start_column": 19,
+            "end_line": 1,
+            "end_column": 20
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "title",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/complete.lbt",
+            "start_line": 1,
+            "start_column": 20,
+            "end_line": 1,
+            "end_column": 25
+          }
+        },
+        {
+          "kind": "Colon",
+          "text": ":",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/complete.lbt",
+            "start_line": 1,
+            "start_column": 25,
+            "end_line": 1,
+            "end_column": 26
+          }
+        },
+        {
+          "kind": "Space",
+          "text": " ",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/complete.lbt",
+            "start_line": 1,
+            "start_column": 26,
+            "end_line": 1,
+            "end_column": 27
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "string",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/complete.lbt",
+            "start_line": 1,
+            "start_column": 27,
+            "end_line": 1,
+            "end_column": 33
+          }
+        },
+        {
+          "kind": "Comma",
+          "text": ",",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/complete.lbt",
+            "start_line": 1,
+            "start_column": 33,
+            "end_line": 1,
+            "end_column": 34
+          }
+        },
+        {
+          "kind": "Space",
+          "text": " ",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/complete.lbt",
+            "start_line": 1,
+            "start_column": 34,
+            "end_line": 1,
+            "end_column": 35
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "subtitle",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/complete.lbt",
+            "start_line": 1,
+            "start_column": 35,
+            "end_line": 1,
+            "end_column": 43
+          }
+        },
+        {
+          "kind": "Colon",
+          "text": ":",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/complete.lbt",
+            "start_line": 1,
+            "start_column": 43,
+            "end_line": 1,
+            "end_column": 44
+          }
+        },
+        {
+          "kind": "Space",
+          "text": " ",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/complete.lbt",
+            "start_line": 1,
+            "start_column": 44,
+            "end_line": 1,
+            "end_column": 45
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "string",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/complete.lbt",
+            "start_line": 1,
+            "start_column": 45,
+            "end_line": 1,
+            "end_column": 51
+          }
+        },
+        {
+          "kind": "RParen",
+          "text": ")",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/complete.lbt",
+            "start_line": 1,
+            "start_column": 51,
+            "end_line": 1,
+            "end_column": 52
+          }
+        },
+        {
+          "kind": "HeaderEnd",
+          "text": "\n",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/complete.lbt",
+            "start_line": 1,
+            "start_column": 52,
+            "end_line": 2,
+            "end_column": 1
+          }
+        },
+        {
+          "kind": "OpenTag",
+          "text": "\u003c",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/complete.lbt",
+            "start_line": 2,
+            "start_column": 1,
+            "end_line": 2,
+            "end_column": 2
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "p",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/complete.lbt",
+            "start_line": 2,
+            "start_column": 2,
+            "end_line": 2,
+            "end_column": 3
+          }
+        },
+        {
+          "kind": "TagEnd",
+          "text": "\u003e",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/complete.lbt",
+            "start_line": 2,
+            "start_column": 3,
+            "end_line": 2,
+            "end_column": 4
+          }
+        },
+        {
+          "kind": "InterpOpen",
+          "text": "{{",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/complete.lbt",
+            "start_line": 2,
+            "start_column": 4,
+            "end_line": 2,
+            "end_column": 6
+          }
+        },
+        {
+          "kind": "Space",
+          "text": " ",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/complete.lbt",
+            "start_line": 2,
+            "start_column": 6,
+            "end_line": 2,
+            "end_column": 7
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "title",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/complete.lbt",
+            "start_line": 2,
+            "start_column": 7,
+            "end_line": 2,
+            "end_column": 12
+          }
+        },
+        {
+          "kind": "Space",
+          "text": " ",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/complete.lbt",
+            "start_line": 2,
+            "start_column": 12,
+            "end_line": 2,
+            "end_column": 13
+          }
+        },
+        {
+          "kind": "InterpClose",
+          "text": "}}",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/complete.lbt",
+            "start_line": 2,
+            "start_column": 13,
+            "end_line": 2,
+            "end_column": 15
+          }
+        },
+        {
+          "kind": "CloseTag",
+          "text": "\u003c/",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/complete.lbt",
+            "start_line": 2,
+            "start_column": 15,
+            "end_line": 2,
+            "end_column": 17
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "p",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/complete.lbt",
+            "start_line": 2,
+            "start_column": 17,
+            "end_line": 2,
+            "end_column": 18
+          }
+        },
+        {
+          "kind": "TagEnd",
+          "text": "\u003e",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/complete.lbt",
+            "start_line": 2,
+            "start_column": 18,
+            "end_line": 2,
+            "end_column": 19
+          }
+        },
+        {
+          "kind": "Text",
+          "text": "\n",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/complete.lbt",
+            "start_line": 2,
+            "start_column": 19,
+            "end_line": 3,
+            "end_column": 1
+          }
+        },
+        {
+          "kind": "EOF",
+          "text": "",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/complete.lbt",
+            "start_line": 3,
+            "start_column": 1,
+            "end_line": 3,
+            "end_column": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "testdata/protocol/lsp/workspace/views/format.lbt",
+      "tokens": [
+        {
+          "kind": "At",
+          "text": "@",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/format.lbt",
+            "start_line": 1,
+            "start_column": 1,
+            "end_line": 1,
+            "end_column": 2
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "template",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/format.lbt",
+            "start_line": 1,
+            "start_column": 2,
+            "end_line": 1,
+            "end_column": 10
+          }
+        },
+        {
+          "kind": "Space",
+          "text": " ",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/format.lbt",
+            "start_line": 1,
+            "start_column": 10,
+            "end_line": 1,
+            "end_column": 11
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "Format",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/format.lbt",
+            "start_line": 1,
+            "start_column": 11,
+            "end_line": 1,
+            "end_column": 17
+          }
+        },
+        {
+          "kind": "LParen",
+          "text": "(",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/format.lbt",
+            "start_line": 1,
+            "start_column": 17,
+            "end_line": 1,
+            "end_column": 18
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "title",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/format.lbt",
+            "start_line": 1,
+            "start_column": 18,
+            "end_line": 1,
+            "end_column": 23
+          }
+        },
+        {
+          "kind": "Colon",
+          "text": ":",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/format.lbt",
+            "start_line": 1,
+            "start_column": 23,
+            "end_line": 1,
+            "end_column": 24
+          }
+        },
+        {
+          "kind": "Space",
+          "text": " ",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/format.lbt",
+            "start_line": 1,
+            "start_column": 24,
+            "end_line": 1,
+            "end_column": 25
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "string",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/format.lbt",
+            "start_line": 1,
+            "start_column": 25,
+            "end_line": 1,
+            "end_column": 31
+          }
+        },
+        {
+          "kind": "RParen",
+          "text": ")",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/format.lbt",
+            "start_line": 1,
+            "start_column": 31,
+            "end_line": 1,
+            "end_column": 32
+          }
+        },
+        {
+          "kind": "HeaderEnd",
+          "text": "\n",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/format.lbt",
+            "start_line": 1,
+            "start_column": 32,
+            "end_line": 2,
+            "end_column": 1
+          }
+        },
+        {
+          "kind": "OpenTag",
+          "text": "\u003c",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/format.lbt",
+            "start_line": 2,
+            "start_column": 1,
+            "end_line": 2,
+            "end_column": 2
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "p",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/format.lbt",
+            "start_line": 2,
+            "start_column": 2,
+            "end_line": 2,
+            "end_column": 3
+          }
+        },
+        {
+          "kind": "TagEnd",
+          "text": "\u003e",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/format.lbt",
+            "start_line": 2,
+            "start_column": 3,
+            "end_line": 2,
+            "end_column": 4
+          }
+        },
+        {
+          "kind": "InterpOpen",
+          "text": "{{",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/format.lbt",
+            "start_line": 2,
+            "start_column": 4,
+            "end_line": 2,
+            "end_column": 6
+          }
+        },
+        {
+          "kind": "Space",
+          "text": " ",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/format.lbt",
+            "start_line": 2,
+            "start_column": 6,
+            "end_line": 2,
+            "end_column": 7
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "title",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/format.lbt",
+            "start_line": 2,
+            "start_column": 7,
+            "end_line": 2,
+            "end_column": 12
+          }
+        },
+        {
+          "kind": "Space",
+          "text": " ",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/format.lbt",
+            "start_line": 2,
+            "start_column": 12,
+            "end_line": 2,
+            "end_column": 13
+          }
+        },
+        {
+          "kind": "InterpClose",
+          "text": "}}",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/format.lbt",
+            "start_line": 2,
+            "start_column": 13,
+            "end_line": 2,
+            "end_column": 15
+          }
+        },
+        {
+          "kind": "CloseTag",
+          "text": "\u003c/",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/format.lbt",
+            "start_line": 2,
+            "start_column": 15,
+            "end_line": 2,
+            "end_column": 17
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "p",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/format.lbt",
+            "start_line": 2,
+            "start_column": 17,
+            "end_line": 2,
+            "end_column": 18
+          }
+        },
+        {
+          "kind": "TagEnd",
+          "text": "\u003e",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/format.lbt",
+            "start_line": 2,
+            "start_column": 18,
+            "end_line": 2,
+            "end_column": 19
+          }
+        },
+        {
+          "kind": "Text",
+          "text": "\n",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/format.lbt",
+            "start_line": 2,
+            "start_column": 19,
+            "end_line": 3,
+            "end_column": 1
+          }
+        },
+        {
+          "kind": "EOF",
+          "text": "",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/format.lbt",
+            "start_line": 3,
+            "start_column": 1,
+            "end_line": 3,
+            "end_column": 1
+          }
+        }
+      ]
+    },
+    {
+      "file": "testdata/protocol/lsp/workspace/views/unicode.lbt",
+      "tokens": [
+        {
+          "kind": "At",
+          "text": "@",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/unicode.lbt",
+            "start_line": 1,
+            "start_column": 1,
+            "end_line": 1,
+            "end_column": 2
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "template",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/unicode.lbt",
+            "start_line": 1,
+            "start_column": 2,
+            "end_line": 1,
+            "end_column": 10
+          }
+        },
+        {
+          "kind": "Space",
+          "text": " ",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/unicode.lbt",
+            "start_line": 1,
+            "start_column": 10,
+            "end_line": 1,
+            "end_column": 11
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "Unicode",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/unicode.lbt",
+            "start_line": 1,
+            "start_column": 11,
+            "end_line": 1,
+            "end_column": 18
+          }
+        },
+        {
+          "kind": "LParen",
+          "text": "(",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/unicode.lbt",
+            "start_line": 1,
+            "start_column": 18,
+            "end_line": 1,
+            "end_column": 19
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "greeting",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/unicode.lbt",
+            "start_line": 1,
+            "start_column": 19,
+            "end_line": 1,
+            "end_column": 27
+          }
+        },
+        {
+          "kind": "Colon",
+          "text": ":",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/unicode.lbt",
+            "start_line": 1,
+            "start_column": 27,
+            "end_line": 1,
+            "end_column": 28
+          }
+        },
+        {
+          "kind": "Space",
+          "text": " ",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/unicode.lbt",
+            "start_line": 1,
+            "start_column": 28,
+            "end_line": 1,
+            "end_column": 29
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "string",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/unicode.lbt",
+            "start_line": 1,
+            "start_column": 29,
+            "end_line": 1,
+            "end_column": 35
+          }
+        },
+        {
+          "kind": "RParen",
+          "text": ")",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/unicode.lbt",
+            "start_line": 1,
+            "start_column": 35,
+            "end_line": 1,
+            "end_column": 36
+          }
+        },
+        {
+          "kind": "HeaderEnd",
+          "text": "\n",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/unicode.lbt",
+            "start_line": 1,
+            "start_column": 36,
+            "end_line": 2,
+            "end_column": 1
+          }
+        },
+        {
+          "kind": "OpenTag",
+          "text": "\u003c",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/unicode.lbt",
+            "start_line": 2,
+            "start_column": 1,
+            "end_line": 2,
+            "end_column": 2
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "p",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/unicode.lbt",
+            "start_line": 2,
+            "start_column": 2,
+            "end_line": 2,
+            "end_column": 3
+          }
+        },
+        {
+          "kind": "TagEnd",
+          "text": "\u003e",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/unicode.lbt",
+            "start_line": 2,
+            "start_column": 3,
+            "end_line": 2,
+            "end_column": 4
+          }
+        },
+        {
+          "kind": "Text",
+          "text": "é ",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/unicode.lbt",
+            "start_line": 2,
+            "start_column": 4,
+            "end_line": 2,
+            "end_column": 7
+          }
+        },
+        {
+          "kind": "InterpOpen",
+          "text": "{{",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/unicode.lbt",
+            "start_line": 2,
+            "start_column": 7,
+            "end_line": 2,
+            "end_column": 9
+          }
+        },
+        {
+          "kind": "Space",
+          "text": " ",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/unicode.lbt",
+            "start_line": 2,
+            "start_column": 9,
+            "end_line": 2,
+            "end_column": 10
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "greeting",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/unicode.lbt",
+            "start_line": 2,
+            "start_column": 10,
+            "end_line": 2,
+            "end_column": 18
+          }
+        },
+        {
+          "kind": "Space",
+          "text": " ",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/unicode.lbt",
+            "start_line": 2,
+            "start_column": 18,
+            "end_line": 2,
+            "end_column": 19
+          }
+        },
+        {
+          "kind": "InterpClose",
+          "text": "}}",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/unicode.lbt",
+            "start_line": 2,
+            "start_column": 19,
+            "end_line": 2,
+            "end_column": 21
+          }
+        },
+        {
+          "kind": "Text",
+          "text": " — ünïcode",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/unicode.lbt",
+            "start_line": 2,
+            "start_column": 21,
+            "end_line": 2,
+            "end_column": 35
+          }
+        },
+        {
+          "kind": "CloseTag",
+          "text": "\u003c/",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/unicode.lbt",
+            "start_line": 2,
+            "start_column": 35,
+            "end_line": 2,
+            "end_column": 37
+          }
+        },
+        {
+          "kind": "Name",
+          "text": "p",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/unicode.lbt",
+            "start_line": 2,
+            "start_column": 37,
+            "end_line": 2,
+            "end_column": 38
+          }
+        },
+        {
+          "kind": "TagEnd",
+          "text": "\u003e",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/unicode.lbt",
+            "start_line": 2,
+            "start_column": 38,
+            "end_line": 2,
+            "end_column": 39
+          }
+        },
+        {
+          "kind": "Text",
+          "text": "\n",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/unicode.lbt",
+            "start_line": 2,
+            "start_column": 39,
+            "end_line": 3,
+            "end_column": 1
+          }
+        },
+        {
+          "kind": "EOF",
+          "text": "",
+          "span": {
+            "file": "testdata/protocol/lsp/workspace/views/unicode.lbt",
+            "start_line": 3,
+            "start_column": 1,
+            "end_line": 3,
+            "end_column": 1
+          }
+        }
+      ]
+    }
+  ]
+}

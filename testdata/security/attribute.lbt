@@ -1,0 +1,2 @@
+@template Attribute(value: string)
+<p title="{{ value }}">x</p>

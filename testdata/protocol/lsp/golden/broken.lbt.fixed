@@ -1,0 +1,2 @@
+@template Broken(title: string)
+<p>{{ title }}</p>

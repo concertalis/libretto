@@ -1,0 +1,65 @@
+name: Protocol
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  protocol:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      # lspdev is a Go module and its in-process runner is a test dependency;
+      # the CLI is installed from the same pinned tag.
+      - name: Install lspdev
+        run: |
+          go install github.com/phillarmonic/lspdev/cmd/lspdev@v0.1.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      # mcpdev is a released binary, not a Go module dependency. The action
+      # installs the archive and verifies its checksum, so no Go toolchain is
+      # involved in the MCP client itself.
+      - uses: phillarmonic/setup-mcpdev@v1
+        with:
+          version: 'v0.2.0'
+      - name: Build libretto
+        run: go build -o bin/ ./cmd/libretto
+
+      # lspdev check writes SARIF even when it finds a violation, so capture it
+      # first, upload it, and then fail the job on the recorded outcome. Exit 20
+      # (protocol), 40 (interface) and 60 (incomplete) all fail.
+      - name: LSP conformance
+        id: lspcheck
+        continue-on-error: true
+        run: lspdev check --workspace testdata/protocol/lsp/workspace --no-commands --spec all --format sarif > lsp.sarif
+      - name: Upload LSP SARIF
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: lsp.sarif
+      - name: Fail on LSP conformance
+        if: steps.lspcheck.outcome != 'success'
+        run: exit 1
+
+      - name: LSP suites
+        run: lspdev test testdata/protocol/lsp
+      - name: LSP interface
+        run: lspdev diff testdata/protocol/baseline/lsp.json --profile libretto
+
+      - name: MCP inventory
+        run: mcpdev --profile libretto inspect
+      - name: MCP suites
+        run: mcpdev --fail-on-tool-error test testdata/protocol/mcp
+      - name: MCP interface
+        run: mcpdev diff testdata/protocol/baseline/mcp.json --profile libretto

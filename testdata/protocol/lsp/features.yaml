@@ -1,0 +1,126 @@
+# yaml-language-server: $schema=https://phillarmonic.github.io/lspdev/schemas/suite.v1.json
+schema_version: 1
+name: libretto-features
+description: >-
+  Hover, completion, definition, references, rename, diagnostics, formatting and
+  code actions over one inline workspace.
+target:
+  command: ["./bin/libretto", "lsp"]
+  cwd: "../../.."
+spec: [3.17, "3.18"]
+client_profiles: [minimal, vscode]
+defaults:
+  timeout: 30s
+  settle: 300ms
+workspace:
+  files:
+    card.lbt: |
+      @template Card({[title_decl}title{title_decl]}: string)
+      <h1>{{ {|title_use}{[title_word}title{title_word]} }}</h1>
+    complete.lbt: |
+      @template Complete(title: string, subtitle: string)
+      <p>{{ {|complete}title }}</p>
+    broken.lbt: |
+      @template Broken(title: string)
+      <p>{{ {[undef}missing{undef]} }}</p>
+    format.lbt: "@template Format(title: string)\n<p>{{ title }}</p>\n\n\n"
+    unicode.lbt: |
+      @template Unicode({[greet_decl}greeting{greet_decl]}: string)
+      <p>é {{ {|greet_use}{[greet_word}greeting{greet_word]} }} — ünïcode</p>
+cases:
+  - name: hover shows the parameter
+    steps:
+      - hover: {doc: card.lbt, at: title_use}
+        assert:
+          - text: {contains: "title: string"}
+          - range: title_word
+          - no_violations: true
+
+  - name: completion offers the template and the parameter
+    steps:
+      - completion: {doc: complete.lbt, at: complete}
+        assert:
+          - labels: {include: [Complete, title]}
+          - no_violations: true
+
+  - name: definition points at the parameter
+    steps:
+      - definition: {doc: card.lbt, at: title_use}
+        assert:
+          - locations:
+              - {doc: card.lbt, range: title_decl}
+          - no_violations: true
+
+  - name: references finds declaration and use
+    steps:
+      - references: {doc: card.lbt, at: title_use, include_declaration: true}
+        assert:
+          - locations:
+              - {doc: card.lbt, range: title_decl}
+              - {doc: card.lbt, range: title_word}
+          - no_violations: true
+
+  - name: rename applies to every occurrence
+    steps:
+      - rename: {doc: card.lbt, at: title_decl, new_name: headline, apply: true}
+        assert:
+          - files:
+              card.lbt: golden/card.lbt.renamed
+          - no_violations: true
+
+  - name: an unknown name is the only diagnostic
+    steps:
+      - diagnostics: {doc: broken.lbt, mode: push}
+        assert:
+          - diagnostics:
+              exact: true
+              items:
+                - range: undef
+                  severity: error
+                  code: LB2001
+                  message: missing
+                  source: libretto
+          - no_violations: true
+
+  - name: formatting removes the trailing blank lines
+    steps:
+      - formatting: {doc: format.lbt}
+        assert:
+          - path: "$"
+            count: 1
+          - path: "$[0].newText"
+            contains: "@template Format(title: string)\n<p>{{ title }}</p>\n"
+          - no_violations: true
+
+  - name: the quick fix replaces the unknown name
+    steps:
+      - code_action:
+          doc: broken.lbt
+          range: undef
+          only: [quickfix]
+          select: {kind: quickfix}
+          resolve: true
+          apply: true
+        assert:
+          - files:
+              broken.lbt: golden/broken.lbt.fixed
+          - no_violations: true
+
+  - name: non-ASCII positions survive UTF-16 conversion
+    steps:
+      - hover: {doc: unicode.lbt, at: greet_use}
+        assert:
+          - text: {contains: "greeting: string"}
+          - range: greet_word
+          - no_violations: true
+      - definition: {doc: unicode.lbt, at: greet_use}
+        assert:
+          - locations:
+              - {doc: unicode.lbt, range: greet_decl}
+          - no_violations: true
+      - references: {doc: unicode.lbt, at: greet_use, include_declaration: true}
+        assert:
+          - locations:
+              - {doc: unicode.lbt, range: greet_decl}
+              - {doc: unicode.lbt, range: greet_word}
+          - no_violations: true

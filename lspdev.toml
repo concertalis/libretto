@@ -1,0 +1,12 @@
+version = 1
+default_profile = "libretto"
+
+# `check` names its own --workspace and `test` suites carry an inline workspace,
+# so the profile deliberately leaves `root` unset: lspdev rejects a profile root
+# and a --workspace that differ as resolved paths. `inspect` and `diff` initialize
+# with the process directory, and the advertised capabilities do not depend on it.
+[profiles.libretto]
+command = ["bin/libretto", "lsp"]
+client_profile = "vscode"
+spec = "3.18"
+timeout = "45s"

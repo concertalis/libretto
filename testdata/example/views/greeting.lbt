@@ -1,0 +1,2 @@
+@template Greeting(name: string)
+<p>Hello, {{ name }}!</p>

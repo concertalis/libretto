@@ -1,0 +1,2 @@
+@template Unicode(greeting: string)
+<p>é {{ greeting }} — ünïcode</p>

@@ -1,0 +1,2 @@
+@template Accents(name: string)
+<p>{{ name }} — café</p>
