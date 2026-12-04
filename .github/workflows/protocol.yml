@@ -24,15 +24,14 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      # lspdev is a Go module and its in-process runner is a test dependency;
-      # the CLI is installed from the same pinned tag.
-      - name: Install lspdev
-        run: |
-          go install github.com/phillarmonic/lspdev/cmd/lspdev@v0.2.1
-          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
-      # mcpdev is a released binary, not a Go module dependency. The action
-      # installs the archive and verifies its checksum, so no Go toolchain is
-      # involved in the MCP client itself.
+      # Both CLIs come from their release archives, which the actions verify
+      # against the published checksums and cache, instead of compiling one in
+      # every run. The lspdev Go module stays a test dependency for the
+      # in-process runner, and both are pinned to the same tag so the CLI and
+      # the library cannot drift.
+      - uses: phillarmonic/setup-lspdev@v1
+        with:
+          version: 'v0.2.1'
       - uses: phillarmonic/setup-mcpdev@v1
         with:
           version: 'v0.2.1'
