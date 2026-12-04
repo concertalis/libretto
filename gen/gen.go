@@ -24,7 +24,7 @@ import (
 
 // CompilerVersion is written into every generated file so a stale artifact is
 // visible without rebuilding. The facade's Version is the same value.
-const CompilerVersion = "0.1.0"
+const CompilerVersion = "0.1.1"
 
 // File is one generated Go file: header, package clause, imports and bodies,
 // already formatted. Path is relative to the template package.

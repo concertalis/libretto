@@ -10,6 +10,8 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
+	"strings"
 
 	"github.com/concertalis/libretto"
 )
@@ -306,7 +308,9 @@ func (s *Server) document(uri string) (*document, error) {
 	return doc, nil
 }
 
-// uriToPath converts a file URI to a local path.
+// uriToPath converts a file URI to a local path. A Windows editor sends
+// file:///C:/dir/file, whose path carries a slash before the drive that
+// Windows does not accept.
 func uriToPath(uri string) string {
 	parsed, err := url.Parse(uri)
 	if err != nil || parsed.Scheme != "file" {
@@ -316,14 +320,33 @@ func uriToPath(uri string) string {
 	if err != nil {
 		return ""
 	}
+	if parsed.Host != "" {
+		// file://server/share/dir is a UNC share. FromSlash turns the
+		// leading double slash into the backslashes Windows expects.
+		return filepath.FromSlash("//" + parsed.Host + path)
+	}
+	if runtime.GOOS == "windows" && len(path) >= 3 && path[0] == '/' && isDriveLetter(path[1]) && path[2] == ':' {
+		path = path[1:]
+	}
 	return filepath.FromSlash(path)
 }
 
-// pathToURI converts a local path to a file URI.
+// pathToURI converts a local path to a file URI. A Windows drive path has no
+// leading slash, and a file URI needs the drive in the path rather than the
+// authority, so the slash is added before the path is encoded.
 func pathToURI(path string) string {
 	absolute, err := filepath.Abs(path)
 	if err != nil {
 		absolute = path
 	}
-	return (&url.URL{Scheme: "file", Path: filepath.ToSlash(absolute)}).String()
+	slashed := filepath.ToSlash(absolute)
+	if !strings.HasPrefix(slashed, "/") {
+		slashed = "/" + slashed
+	}
+	return (&url.URL{Scheme: "file", Path: slashed}).String()
+}
+
+// isDriveLetter reports whether b is the letter of a Windows drive.
+func isDriveLetter(b byte) bool {
+	return b >= 'A' && b <= 'Z' || b >= 'a' && b <= 'z'
 }

@@ -26,7 +26,7 @@ import (
 )
 
 // Version is the module's semantic version.
-const Version = "0.1.0"
+const Version = "0.1.1"
 
 // Workspace identifies the Go module a template package belongs to. Template
 // compilation resolves Go types through this module, never through the caller's

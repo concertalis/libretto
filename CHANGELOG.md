@@ -6,6 +6,33 @@ to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-04
+
+### Fixed
+
+- Windows: the language server converts `file:///C:/...` and UNC URIs to paths
+  and back without losing the drive letter, so diagnostics, rename and
+  formatting act on the file the client named. A round-trip test covers drive
+  letters, spaces and UNC hosts.
+- Windows: the CLI test harness drains the child's stdout while it runs instead
+  of waiting for exit first, which filled the 4 KiB pipe and timed out the
+  suite.
+- The protocol gate pins lspdev `0.2.1`, which gives every matrix cell its own
+  SARIF run category, so code scanning accepts all runs. The workflow no longer
+  rewrites the SARIF with a jq step.
+- The documentation workflow deploys to GitHub Pages again, now that Pages is
+  enabled for the repository with `build_type: workflow`.
+
+### Changed
+
+- CI no longer starts on a tag push: the tag points at a commit that already
+  passed, and the release workflow checks it again before publishing.
+- Go and documentation CI use `actions/setup-go@v7` and
+  `astral-sh/setup-uv@v10.4.2`; the protocol workflow uploads SARIF with
+  `github/codeql-action/upload-sarif@v4`.
+- The protocol runner moves to lspdev `0.2.1`, and mcpdev is pinned at
+  `0.2.1`.
+
 ## [0.1.0] - 2026-12-03
 
 ### Added

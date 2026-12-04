@@ -1,6 +1,6 @@
 {
   "schema": "libretto.tokens.v1",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "files": [
     {
       "file": "testdata/protocol/lsp/workspace/views/broken.lbt",

@@ -116,7 +116,10 @@ func TestCompletionScripts(t *testing.T) {
 	}
 }
 
-// captureStdout runs fn with os.Stdout redirected to a pipe.
+// captureStdout runs fn with os.Stdout redirected to a pipe. The pipe is read
+// while fn runs: a pipe holds only a few kilobytes on Windows, so a command
+// that prints a JSON document larger than the buffer would block forever on
+// its write if the read waited until fn returned.
 func captureStdout(t *testing.T, fn func() int) (int, string) {
 	t.Helper()
 	old := os.Stdout
@@ -125,16 +128,23 @@ func captureStdout(t *testing.T, fn func() int) (int, string) {
 		t.Fatalf("pipe: %v", err)
 	}
 	os.Stdout = write
+	var readErr error
+	done := make(chan string, 1)
+	go func() {
+		content, err := io.ReadAll(read)
+		readErr = err
+		done <- string(content)
+	}()
 	code := fn()
 	if closeErr := write.Close(); closeErr != nil {
 		t.Fatalf("close: %v", closeErr)
 	}
 	os.Stdout = old
-	content, err := io.ReadAll(read)
-	if err != nil {
-		t.Fatalf("read: %v", err)
+	content := <-done
+	if readErr != nil {
+		t.Fatalf("read: %v", readErr)
 	}
-	return code, string(content)
+	return code, content
 }
 
 // writeModule creates the minimal Go module a command needs.

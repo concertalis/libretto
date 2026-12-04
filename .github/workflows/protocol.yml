@@ -2,6 +2,9 @@ name: Protocol
 
 on:
   push:
+    # Branches only. A release tag points at a commit that already passed, so
+    # a tag must not start a second protocol run.
+    branches: ['**']
   pull_request:
   workflow_dispatch:
 
@@ -18,34 +21,36 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
       # lspdev is a Go module and its in-process runner is a test dependency;
       # the CLI is installed from the same pinned tag.
       - name: Install lspdev
         run: |
-          go install github.com/phillarmonic/lspdev/cmd/lspdev@v0.1.0
+          go install github.com/phillarmonic/lspdev/cmd/lspdev@v0.2.1
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
       # mcpdev is a released binary, not a Go module dependency. The action
       # installs the archive and verifies its checksum, so no Go toolchain is
       # involved in the MCP client itself.
       - uses: phillarmonic/setup-mcpdev@v1
         with:
-          version: 'v0.2.0'
+          version: 'v0.2.1'
       - name: Build libretto
         run: go build -o bin/ ./cmd/libretto
 
       # lspdev check writes SARIF even when it finds a violation, so capture it
       # first, upload it, and then fail the job on the recorded outcome. Exit 20
-      # (protocol), 40 (interface) and 60 (incomplete) all fail.
+      # (protocol), 40 (interface) and 60 (incomplete) all fail. Each matrix
+      # cell gets its own run category from lspdev itself, so the runs upload
+      # without a post-processing step.
       - name: LSP conformance
         id: lspcheck
         continue-on-error: true
         run: lspdev check --workspace testdata/protocol/lsp/workspace --no-commands --spec all --format sarif > lsp.sarif
       - name: Upload LSP SARIF
         if: always()
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: lsp.sarif
       - name: Fail on LSP conformance

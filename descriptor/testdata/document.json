@@ -7,7 +7,7 @@
       "kind": "component",
       "name": "Card",
       "module": "example.com/descriptor",
-      "module_version": "0.1.0",
+      "module_version": "0.1.1",
       "revision": "3c606eabe0899ea7f741cfdaaf2ab7ef8df62693d5f3aa033b0bfcc34f467e37",
       "confidence": "verified static",
       "span": {
@@ -24,7 +24,7 @@
       "kind": "slot",
       "name": "body",
       "module": "example.com/descriptor",
-      "module_version": "0.1.0",
+      "module_version": "0.1.1",
       "revision": "3c606eabe0899ea7f741cfdaaf2ab7ef8df62693d5f3aa033b0bfcc34f467e37",
       "confidence": "verified static",
       "span": {
@@ -41,7 +41,7 @@
       "kind": "template",
       "name": "Landing",
       "module": "example.com/descriptor",
-      "module_version": "0.1.0",
+      "module_version": "0.1.1",
       "revision": "3c606eabe0899ea7f741cfdaaf2ab7ef8df62693d5f3aa033b0bfcc34f467e37",
       "confidence": "verified static",
       "span": {

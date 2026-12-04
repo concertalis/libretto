@@ -3,7 +3,7 @@ module github.com/concertalis/libretto
 go 1.27
 
 require (
-	github.com/phillarmonic/lspdev v0.1.0
+	github.com/phillarmonic/lspdev v0.2.1
 	golang.org/x/tools v0.52.0
 )
 
