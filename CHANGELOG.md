@@ -4,13 +4,14 @@ All notable changes to Libretto are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres
 to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.1.2] - 2026-12-22
 
 ### Fixed
 
 - The language server rejects an LSP message whose `Content-Length` exceeds
-  64 MiB, with an error naming the limit, before allocating the body. A wrong
-  header no longer crashes the server or exhausts memory.
+  64 MiB, with an error naming the limit, before allocating the body, and
+  refuses a negative length. A wrong header no longer crashes the server or
+  exhausts memory.
 
 ## [0.1.1] - 2026-12-04
 
