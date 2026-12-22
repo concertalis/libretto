@@ -6,6 +6,12 @@ to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The language server rejects an LSP message whose `Content-Length` exceeds
+  64 MiB, with an error naming the limit, before allocating the body. A wrong
+  header no longer crashes the server or exhausts memory.
+
 ## [0.1.1] - 2026-12-04
 
 ### Fixed

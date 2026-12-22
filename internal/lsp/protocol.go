@@ -7,10 +7,15 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"strconv"
 	"strings"
 )
+
+// maxMessageBytes caps one framed LSP message so a wrong Content-Length cannot
+// make the server allocate unbounded memory.
+const maxMessageBytes = 64 << 20 // 64 MiB
 
 // Position is a zero-based line and UTF-16 code-unit column.
 type Position struct {
@@ -125,10 +130,16 @@ func readMessage(r *bufio.Reader) ([]byte, error) {
 		if err != nil {
 			return nil, errors.New("lsp: malformed Content-Length: " + err.Error())
 		}
+		if n < 0 {
+			return nil, fmt.Errorf("lsp: negative Content-Length: %d", n)
+		}
 		length = n
 	}
 	if length < 0 {
 		return nil, errors.New("lsp: message has no Content-Length")
+	}
+	if length > maxMessageBytes {
+		return nil, fmt.Errorf("lsp: Content-Length %d exceeds the 64 MiB limit (%d bytes)", length, maxMessageBytes)
 	}
 	body := make([]byte, length)
 	if _, err := io.ReadFull(r, body); err != nil {
