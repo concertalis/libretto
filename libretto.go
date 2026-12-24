@@ -37,7 +37,7 @@ type Workspace struct {
 // Config selects one template package.
 type Config struct {
 	Workspace Workspace
-	Entry     string // a .lbt file or a directory of them, relative to Workspace.Dir
+	Entry     string // a .lbt file or a directory of them, relative to Workspace.Dir (or the working directory when Dir is empty)
 	Strict    bool   // report warnings as errors
 }
 
@@ -114,18 +114,10 @@ func analyse(ctx context.Context, cfg Config) (*analysis, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	root, err := workspaceRoot(cfg)
+	root, entry, err := resolveEntry(cfg)
 	if err != nil {
 		return nil, err
 	}
-	entry := cfg.Entry
-	if entry == "" {
-		entry = "."
-	}
-	if !filepath.IsAbs(entry) {
-		entry = filepath.Join(root, entry)
-	}
-	entry = filepath.Clean(entry)
 
 	stat, err := os.Stat(entry)
 	if err != nil {
@@ -161,7 +153,11 @@ func analyse(ctx context.Context, cfg Config) (*analysis, error) {
 		if err != nil {
 			return nil, fmt.Errorf("libretto: read %s: %w", path, err)
 		}
-		parsed, diags := syntax.Parse(source.File{Name: path, Content: content})
+		name, err := moduleRelative(root, path)
+		if err != nil {
+			return nil, err
+		}
+		parsed, diags := syntax.Parse(source.File{Name: name, Content: content})
 		a.diags = append(a.diags, diags...)
 		a.files = append(a.files, parsed)
 	}
@@ -211,26 +207,62 @@ func packageFiles(dir string) ([]string, error) {
 	return paths, nil
 }
 
-// workspaceRoot resolves the module root. An explicit Workspace.Dir wins; an
-// empty one walks up from the entry to the nearest go.mod, which is what makes
-// the CLI usable from a nested package.
-func workspaceRoot(cfg Config) (string, error) {
+// resolveEntry resolves the module root and the entry path. An explicit
+// Workspace.Dir wins and a relative entry is resolved against it; an empty one
+// resolves a relative entry against the working directory and walks up from
+// there to the nearest go.mod, which is what makes the CLI usable from a nested
+// package or another directory.
+func resolveEntry(cfg Config) (string, string, error) {
+	entry := cfg.Entry
+	if entry == "" {
+		entry = "."
+	}
 	if cfg.Workspace.Dir != "" {
 		root, err := filepath.Abs(cfg.Workspace.Dir)
 		if err != nil {
-			return "", fmt.Errorf("libretto: workspace %s: %w", cfg.Workspace.Dir, err)
+			return "", "", fmt.Errorf("libretto: workspace %s: %w", cfg.Workspace.Dir, err)
 		}
-		return root, nil
+		if !filepath.IsAbs(entry) {
+			entry = filepath.Join(root, entry)
+		}
+		return root, filepath.Clean(entry), nil
 	}
-	start := cfg.Entry
-	if start == "" {
-		start = "."
-	}
-	abs, err := filepath.Abs(start)
+	abs, err := filepath.Abs(entry)
 	if err != nil {
-		return "", fmt.Errorf("libretto: entry %s: %w", start, err)
+		return "", "", fmt.Errorf("libretto: entry %s: %w", entry, err)
 	}
-	return findModuleRoot(abs)
+	entry = filepath.Clean(abs)
+	root, err := findModuleRoot(entry)
+	if err != nil {
+		return "", "", err
+	}
+	return root, entry, nil
+}
+
+// moduleRelative renders a source file path from the module root with forward
+// slashes, so generated code never names the developer's folder. Resolving
+// both sides handles a symlink on either the workspace or the entry.
+func moduleRelative(root, path string) (string, error) {
+	rel, err := filepath.Rel(root, path)
+	if err == nil && !escapesRoot(rel) {
+		return filepath.ToSlash(rel), nil
+	}
+	resolvedRoot, rootErr := filepath.EvalSymlinks(root)
+	resolvedPath, pathErr := filepath.EvalSymlinks(path)
+	if rootErr == nil && pathErr == nil {
+		if inside, relErr := filepath.Rel(resolvedRoot, resolvedPath); relErr == nil && !escapesRoot(inside) {
+			return filepath.ToSlash(inside), nil
+		}
+	}
+	if err != nil {
+		return "", fmt.Errorf("libretto: path %s relative to workspace %s: %w", path, root, err)
+	}
+	return "", fmt.Errorf("libretto: %s is outside workspace %s", path, root)
+}
+
+// escapesRoot reports whether a relative path leaves its root.
+func escapesRoot(rel string) bool {
+	return rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
 // findModuleRoot walks up from start to the first directory holding go.mod.

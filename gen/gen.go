@@ -11,6 +11,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"os"
+	pathpkg "path"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -169,12 +170,12 @@ func newGenerator(files []*syntax.File, info *check.Info) *generator {
 // map iteration.
 func (g *generator) collect() {
 	g.sorted = append([]*syntax.File(nil), g.files...)
-	sort.SliceStable(g.sorted, func(i, j int) bool { return g.sorted[i].Path < g.sorted[j].Path })
+	sort.SliceStable(g.sorted, func(i, j int) bool { return sourcePath(g.sorted[i].Path) < sourcePath(g.sorted[j].Path) })
 	h := sha256.New()
 	for _, f := range g.sorted {
 		g.perFile[f] = map[string]string{}
 		if f.Tree != nil {
-			h.Write([]byte(f.Path))
+			h.Write([]byte(sourcePath(f.Path)))
 			h.Write([]byte{0})
 			h.Write(f.Tree.Print())
 			h.Write([]byte{0})
@@ -268,12 +269,59 @@ func shortHash(s string) string {
 	return hex.EncodeToString(sum[:])[:6]
 }
 
+// slashPath normalizes separators so generated output uses forward slashes on
+// every platform.
+func slashPath(path string) string {
+	return strings.ReplaceAll(filepath.ToSlash(path), "\\", "/")
+}
+
+// slashBase returns the last slash-separated segment of a normalized path.
+func slashBase(path string) string {
+	s := slashPath(path)
+	if _, base, ok := strings.CutLast(s, "/"); ok {
+		return base
+	}
+	return s
+}
+
+// isAbsoluteSlashPath reports whether a slash-normalized path names an
+// absolute location on Unix or Windows.
+func isAbsoluteSlashPath(path string) bool {
+	if strings.HasPrefix(path, "/") {
+		return true
+	}
+	return len(path) >= 2 && path[1] == ':'
+}
+
+// sourcePath is the portable module-relative path written into comments,
+// source maps and the fingerprint. A direct caller that hands Generate an
+// absolute path has no module root to name, so only its base name is kept.
+func sourcePath(path string) string {
+	s := slashPath(path)
+	if isAbsoluteSlashPath(s) {
+		return slashBase(s)
+	}
+	cleaned := pathpkg.Clean(s)
+	if cleaned == "." || cleaned == "" {
+		return slashBase(s)
+	}
+	return cleaned
+}
+
+// linePath is the name a //line directive uses. Go resolves a relative //line
+// name against the directory of the generated file, which is the template
+// package directory, so the template's base name names the real file.
+func linePath(path string) string {
+	return slashBase(sourcePath(path))
+}
+
 // packageNameFromPath derives the generated package name from the directory a
 // template lives in. Generation receives file paths, not a package object, so
 // the directory is the only stable source of that name.
 func packageNameFromPath(path string) string {
-	base := filepath.Base(filepath.Dir(path))
-	if base == "." || base == string(filepath.Separator) || base == "" {
+	s := slashPath(path)
+	base := pathpkg.Base(pathpkg.Dir(s))
+	if base == "." || base == "/" || base == "" || (len(base) == 2 && base[1] == ':') {
 		return "templates"
 	}
 	return goPackageName(base)

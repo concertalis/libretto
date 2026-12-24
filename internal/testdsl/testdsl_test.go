@@ -1,6 +1,8 @@
 package testdsl_test
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -102,6 +104,39 @@ func TestCheckReportsFailure(t *testing.T) {
 	}
 	if failures[1].Line != 5 || !strings.Contains(failures[1].Message, "a") {
 		t.Fatalf("second failure = %+v", failures[1])
+	}
+}
+
+// TestGenerateDoesNotWriteLocalPaths proves a fixture failure message in
+// generated test code names the fixture, not the developer's folder.
+func TestGenerateDoesNotWriteLocalPaths(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	dir := filepath.Join(root, "views")
+	if err := os.MkdirAll(filepath.Join(dir, "testdata", "fixtures"), 0o750); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "testdata", "fixtures", "user.json"), []byte(`{"Name":"Alice"}`), 0o600); err != nil {
+		t.Fatalf("write fixture: %v", err)
+	}
+	tests := []*testdsl.Test{{
+		Name: "fixture",
+		File: filepath.Join(dir, "profile_test.lbt"),
+		Line: 1,
+		Render: testdsl.Render{Template: "UserProfile", Line: 2, Args: []testdsl.Arg{
+			{Name: "user", Value: testdsl.Value{Kind: testdsl.FixtureValue, Text: "user"}, Line: 2},
+		}},
+	}}
+	src, diags := testdsl.Generate(testdsl.GenInput{
+		Package: testdsl.Package{Name: "views", ImportPath: "example.com/app/views", Dir: dir},
+		Tests:   tests,
+	})
+	if diags.HasErrors() {
+		t.Fatalf("diagnostics: %v", diags)
+	}
+	if strings.Contains(string(src), root) {
+		t.Fatalf("generated test code contains the temporary folder %s:\n%s", root, src)
 	}
 }
 

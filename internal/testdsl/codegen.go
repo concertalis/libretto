@@ -176,7 +176,11 @@ func loadFixture(testFile, name string) (string, string, error) {
 			// #nosec G304 -- a fixture path is resolved under the test file directory.
 			content, err := os.ReadFile(path)
 			if err == nil {
-				return string(content), path, nil
+				label := filepath.Base(path)
+				if rel, relErr := filepath.Rel(dir, path); relErr == nil {
+					label = filepath.ToSlash(rel)
+				}
+				return string(content), label, nil
 			}
 			if !os.IsNotExist(err) {
 				return "", "", err

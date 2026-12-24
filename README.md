@@ -53,6 +53,13 @@ subpackages cover parsing (`syntax`), type resolution (`check`), generation
 runtime writer (`markup`), tests (`tmpltest`) and the editor server (`lsp`).
 Each has a runnable example in its `go doc`.
 
+Generated files are reproducible across checkouts. Comments and source maps
+name template paths from the module root with forward slashes, `//line`
+directives use the template's base name, and the `source-sha256` header hashes
+the module-relative path and template content. Generated files from earlier
+versions embed an absolute checksum and count as stale once until `libretto
+compile` regenerates them.
+
 An adapter that vendors the module can run `conformance.All(t)` in its own
 tests, or `conformance.Workspace(t, cfg)` for its own template package. Neither
 needs the Concertalis framework.

@@ -101,6 +101,71 @@ func TestCompileDryRunJSON(t *testing.T) {
 	}
 }
 
+func TestCompileIsByteStableAcrossFoldersAndWorkingDirectories(t *testing.T) {
+	rootA := filepath.Join(t.TempDir(), "a")
+	rootB := filepath.Join(t.TempDir(), "deep", "b")
+	template := "@template UserPage(title: string)\n<h1>{{ title }}</h1>\n"
+	for _, root := range []string{rootA, rootB} {
+		writeModule(t, root)
+		write(t, root, "views/user_page.lbt", template)
+	}
+	compileAt := func(root, cwd, entry string) []byte {
+		t.Helper()
+		t.Chdir(cwd)
+		code, out := captureStdout(t, func() int { return run([]string{"compile", entry}) })
+		if code != exitOK {
+			t.Fatalf("compile %q from %s: exit = %d\n%s", entry, cwd, code, out)
+		}
+		generated, err := os.ReadFile(filepath.Join(root, "views", "user_page_lbt.go"))
+		if err != nil {
+			t.Fatalf("read generated file: %v", err)
+		}
+		if strings.Contains(string(generated), root) || strings.Contains(string(generated), cwd) {
+			t.Fatalf("generated file contains a local path:\n%s", generated)
+		}
+		return generated
+	}
+
+	baseline := compileAt(rootA, rootA, "views")
+	for _, want := range []string{
+		"// RenderUserPage renders views/user_page.lbt.",
+		"//line user_page.lbt:1:1",
+	} {
+		if !strings.Contains(string(baseline), want) {
+			t.Fatalf("generated file is missing %q:\n%s", want, baseline)
+		}
+	}
+	if got := compileAt(rootB, rootB, "views"); !bytes.Equal(got, baseline) {
+		t.Fatalf("another folder produced different bytes:\n%s", got)
+	}
+	outside := t.TempDir()
+	relative, err := filepath.Rel(outside, filepath.Join(rootA, "views"))
+	if err != nil {
+		t.Fatalf("relative path: %v", err)
+	}
+	cases := []struct {
+		name  string
+		root  string
+		cwd   string
+		entry string
+	}{
+		{name: "relative entry from another directory", root: rootA, cwd: outside, entry: relative},
+		{name: "absolute entry from another directory", root: rootA, cwd: outside, entry: filepath.Join(rootA, "views")},
+		{name: "relative entry inside the package", root: rootA, cwd: filepath.Join(rootA, "views"), entry: "."},
+	}
+	for _, item := range cases {
+		if got := compileAt(item.root, item.cwd, item.entry); !bytes.Equal(got, baseline) {
+			t.Fatalf("%s produced different bytes:\n%s", item.name, got)
+		}
+	}
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(rootA, link); err == nil {
+		if got := compileAt(rootA, outside, filepath.Join(link, "views")); !bytes.Equal(got, baseline) {
+			t.Fatalf("symlinked entry produced different bytes:\n%s", got)
+		}
+	}
+}
+
 func TestCompletionScripts(t *testing.T) {
 	for _, shell := range []string{"bash", "zsh", "fish", "powershell"} {
 		code, out := captureStdout(t, func() int { return run([]string{"completion", shell}) })

@@ -4,6 +4,24 @@ All notable changes to Libretto are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres
 to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Generated Go no longer embeds the checkout folder. Comments and source maps
+  use the template path from the module root with forward slashes, `//line`
+  directives use the template's base name so `go build`, `go vet` and panic
+  traces still name the real `.lbt` file and line, and generated lines carry
+  line directives for the template expressions, control flow and renders they
+  came from. The `source-sha256` header hashes the module-relative path and
+  template content, so the same module produces byte-identical output in any
+  folder, from any working directory, through a symlink, or with an explicit
+  `Workspace.Dir`. Generated files from earlier versions embed an absolute-path
+  checksum and count as stale once until recompiled.
+- The provisional test runner writes a test-relative fixture path into its
+  generated test file's failure message instead of the developer's absolute
+  path. ADR 0001 gained Proposed Amendment 9.
+
 ## [0.1.2] - 2026-12-22
 
 ### Fixed

@@ -298,6 +298,57 @@ func TestWriteRejectsEscapingPath(t *testing.T) {
 	}
 }
 
+func TestGenerateUsesForwardSlashesInPaths(t *testing.T) {
+	parse := func(name string) []*syntax.File {
+		file, diags := syntax.Parse(source.File{
+			Name:    name,
+			Content: []byte("@template UserPage(title: string)\n<p>{{ title }}</p>\n"),
+		})
+		if diags.HasErrors() {
+			t.Fatalf("%s did not parse:\n%s", name, dump(diags))
+		}
+		return []*syntax.File{file}
+	}
+	generate := func(name string) (string, []gen.SourceMap) {
+		files := parse(name)
+		info, diags := check.Resolve(files, check.Options{ModulePath: fixtureModule})
+		if diags.HasErrors() {
+			t.Fatalf("%s check failed:\n%s", name, dump(diags))
+		}
+		out, maps, diags := gen.Generate(files, info)
+		if diags.HasErrors() {
+			t.Fatalf("%s generation failed:\n%s", name, dump(diags))
+		}
+		if len(out) != 1 {
+			t.Fatalf("%s generated %d files, want 1", name, len(out))
+		}
+		return string(out[0].Content), maps
+	}
+	forward, forwardMaps := generate("views/user_page.lbt")
+	backslash, backslashMaps := generate(`views\user_page.lbt`)
+	if forward != backslash {
+		t.Fatalf("backslash paths change generated output:\nforward:\n%s\nbackslash:\n%s", forward, backslash)
+	}
+	for _, want := range []string{
+		"// RenderUserPage renders views/user_page.lbt.",
+		"//line user_page.lbt:1:1",
+	} {
+		if !strings.Contains(backslash, want) {
+			t.Fatalf("generated code does not contain %q:\n%s", want, backslash)
+		}
+	}
+	if strings.Contains(backslash, `views\user_page`) || strings.Contains(backslash, `\\user_page.lbt`) {
+		t.Fatalf("generated code contains a backslash path:\n%s", backslash)
+	}
+	for _, maps := range [][]gen.SourceMap{forwardMaps, backslashMaps} {
+		for _, entry := range maps[0].Entries {
+			if entry.Original.File != "views/user_page.lbt" {
+				t.Fatalf("source map points at %q, want views/user_page.lbt", entry.Original.File)
+			}
+		}
+	}
+}
+
 func merge(a, b map[string]string) map[string]string {
 	out := make(map[string]string, len(a)+len(b))
 	maps.Copy(out, a)
