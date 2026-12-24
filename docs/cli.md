@@ -48,7 +48,7 @@ still produces a usable stream.
 ```json
 {
   "schema": "libretto.tokens.v1",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "files": [
     {
       "file": "views/card.lbt",

@@ -6,6 +6,8 @@ to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-24
+
 ### Fixed
 
 - Generated Go no longer embeds the checkout folder. Comments and source maps

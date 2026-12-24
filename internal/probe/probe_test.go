@@ -19,8 +19,8 @@ import (
 func TestVersion(t *testing.T) {
 	t.Parallel()
 
-	if probe.Version != "0.1.2" {
-		t.Fatalf("Version = %q, want 0.1.2", probe.Version)
+	if probe.Version != "0.2.0" {
+		t.Fatalf("Version = %q, want 0.2.0", probe.Version)
 	}
 }
 

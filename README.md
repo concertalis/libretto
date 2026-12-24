@@ -2,11 +2,11 @@
 
 Typed compiled HTML template language (.lbt) with compiler, runtime, formatter, test engine, LSP and MCP.
 
-> **Status: v0.1.2.** The compiler, context-aware code generator, formatter,
+> **Status: v0.2.0.** The compiler, context-aware code generator, formatter,
 > test engine, `libretto` CLI, language server, MCP server, intelligence
 > descriptors and conformance checks are implemented. The public API is
-> described by [ADR 0001](docs/adr/0001-public-contract.md) and is stable from
-> this release.
+> described by [ADR 0001](docs/adr/0001-public-contract.md),
+> which also says which changes need a new version.
 
 ## Module
 
@@ -67,9 +67,9 @@ An adapter that vendors the module can run `conformance.All(t)` in its own
 tests, or `conformance.Workspace(t, cfg)` for its own template package. Neither
 needs the Concertalis framework.
 
-## What v0.1.2 covers
+## What v0.2.0 covers
 
-v0.1.2 ships the typed `.lbt` language and its lossless parser, static name and
+v0.2.0 ships the typed `.lbt` language and its lossless parser, static name and
 type resolution across every branch, framework-neutral Go generation with
 context-aware HTML, attribute, URL, JavaScript and CSS escaping, the formatter,
 the provisional `@test` runner, and the `check`, `compile`, `fmt`, `test`, `lsp`,
@@ -81,7 +81,7 @@ and there is no interpreter. It ships no database, broker, HTTP or framework
 adapter, and no editor extension in the compiler module; editor clients attach
 to the language server. Framework extensions from specification §10.4 (named
 routes, form actions, CSRF, translation keys, asset manifests, permissions) are
-not part of v0.1.2.
+not part of v0.2.0.
 
 Every Concertalis component works without the framework distribution, an LLM,
 MCP, a network connection or telemetry.
