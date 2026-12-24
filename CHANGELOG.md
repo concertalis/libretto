@@ -30,7 +30,7 @@ to [Semantic Versioning](https://semver.org/).
   the grammar fixtures, and ran it for one minute without a crash.
 - The provisional test runner writes a test-relative fixture path into its
   generated test file's failure message instead of the developer's absolute
-  path. ADR 0001 gained Proposed Amendment 9.
+  path. ADR 0001 gained Amendment 9.
 
 ## [0.1.2] - 2026-12-22
 

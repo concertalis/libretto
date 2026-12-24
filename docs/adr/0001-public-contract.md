@@ -1237,9 +1237,9 @@ Section 14's descriptors now exist.
    `descriptor/testdata/document.json` pins the output.
 
 
-## Amendment 9: portable generated paths (Proposed)
+## Amendment 9: portable generated paths (Accepted)
 
-- **Status:** Proposed
+- **Status:** Accepted on 2026-12-24
 
 Section 7's determinism promise now holds across folders, not only across two
 runs of the same checkout.
