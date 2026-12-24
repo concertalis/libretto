@@ -18,15 +18,16 @@ import (
 // posWriter tracks the generated position while it writes, so a source map can
 // point back at the template without a second pass.
 type posWriter struct {
-	file string
-	maps []Mapping
-	buf  bytes.Buffer
-	line int
-	col  int
+	normalize func(string) string
+	file      string
+	maps      []Mapping
+	buf       bytes.Buffer
+	line      int
+	col       int
 }
 
-func newPosWriter(file string) *posWriter {
-	return &posWriter{file: file, line: 1, col: 1}
+func newPosWriter(file string, normalize func(string) string) *posWriter {
+	return &posWriter{file: file, normalize: normalize, line: 1, col: 1}
 }
 
 func (w *posWriter) write(s string) {
@@ -44,7 +45,9 @@ func (w *posWriter) write(s string) {
 func (w *posWriter) pos() source.Pos { return source.Pos{Line: w.line, Column: w.col} }
 
 func (w *posWriter) mark(span source.Span) {
-	span.File = sourcePath(span.File)
+	if w.normalize != nil {
+		span.File = w.normalize(span.File)
+	}
 	w.maps = append(w.maps, Mapping{Generated: w.pos(), Original: span})
 }
 
@@ -65,14 +68,14 @@ type emitter struct {
 // emitFile generates one file and shifts its source-map lines by the preamble
 // the file only knows after its body is written.
 func (g *generator) emitFile(f *syntax.File) (File, SourceMap) {
-	path := generatedPath(f.Path)
-	body := newPosWriter(path)
+	path := generatedPath(g.sourcePath(f.Path))
+	body := newPosWriter(path, g.sourcePath)
 	em := &emitter{g: g, w: body, file: f, used: map[string]bool{}}
 	switch {
-	case f.Template != nil:
+	case f.Template != nil && f.Template.Name != nil:
 		em.decl = g.decls[f.Template.Name.Name]
 		em.emitTemplate(em.decl)
-	case f.Component != nil:
+	case f.Component != nil && f.Component.Name != nil:
 		em.decl = g.decls[f.Component.Name.Name]
 		em.emitComponent(em.decl)
 	}
@@ -111,7 +114,7 @@ func (em *emitter) directive(span source.Span) {
 	if span.Start.Line == em.markedLine && em.w.line == em.directiveLine {
 		return
 	}
-	em.w.write(fmt.Sprintf("//line %s:%d:1\n", linePath(em.file.Path), span.Start.Line))
+	em.w.write(fmt.Sprintf("//line %s:%d:1\n", linePath(em.g.sourcePath(em.file.Path)), span.Start.Line))
 	em.markedLine = span.Start.Line
 	em.directiveLine = em.w.line
 }
@@ -119,6 +122,23 @@ func (em *emitter) directive(span source.Span) {
 func (em *emitter) linef(format string, args ...any) { em.line(fmt.Sprintf(format, args...)) }
 
 func (em *emitter) use(path string) { em.used[path] = true }
+
+// identName reports an identifier's text, tolerating a missing name.
+func identName(id *syntax.Ident) string {
+	if id == nil {
+		return ""
+	}
+	return id.Name
+}
+
+// exprSpan returns an expression's span, or a fallback when the parser
+// recovered without an expression.
+func exprSpan(e syntax.Expr, fallback source.Span) source.Span {
+	if e == nil {
+		return fallback
+	}
+	return e.Span()
+}
 
 // enter writes the context and writer prologue every render function shares.
 func (em *emitter) enter() {
@@ -148,7 +168,7 @@ func (em *emitter) emitTemplate(d *declInfo) {
 	}
 	em.emitProps(d)
 	em.line("")
-	em.linef("// Render%s renders %s.", d.name, sourcePath(d.file.Path))
+	em.linef("// Render%s renders %s.", d.name, em.g.sourcePath(d.file.Path))
 	em.markedLine, em.directiveLine = 0, 0
 	em.directive(d.tmpl.Span())
 	em.linef("func Render%s(ctx context.Context, w io.Writer, props %sProps) error {", d.name, d.name)
@@ -157,8 +177,11 @@ func (em *emitter) emitTemplate(d *declInfo) {
 	saved := em.scope
 	em.scope = newGenScope(nil)
 	for _, p := range d.params {
-		em.scope.declare(p.Name.Name, &genBinding{
-			expr: "props." + exportName(p.Name.Name),
+		if p == nil {
+			continue
+		}
+		em.scope.declare(identName(p.Name), &genBinding{
+			expr: "props." + exportName(identName(p.Name)),
 			typ:  em.typeOf(p.Type, d.file),
 		})
 	}
@@ -180,12 +203,12 @@ func (em *emitter) emitComponent(d *declInfo) {
 	em.linef("type %sSlots struct {", d.name)
 	em.level++
 	for _, slot := range d.slots {
-		em.linef("%s func(context.Context, io.Writer) error", exportName(slot.Name.Name))
+		em.linef("%s func(context.Context, io.Writer) error", exportName(identName(slot.Name)))
 	}
 	em.level--
 	em.line("}")
 	em.line("")
-	em.linef("// Render%s renders %s.", d.name, sourcePath(d.file.Path))
+	em.linef("// Render%s renders %s.", d.name, em.g.sourcePath(d.file.Path))
 	em.markedLine, em.directiveLine = 0, 0
 	em.directive(d.comp.Span())
 	em.linef("func Render%s(ctx context.Context, w io.Writer, props %sProps, slots %sSlots) error {", d.name, d.name, d.name)
@@ -194,14 +217,20 @@ func (em *emitter) emitComponent(d *declInfo) {
 	saved := em.scope
 	em.scope = newGenScope(nil)
 	for _, p := range d.params {
-		em.scope.declare(p.Name.Name, &genBinding{
-			expr: "props." + exportName(p.Name.Name),
+		if p == nil {
+			continue
+		}
+		em.scope.declare(identName(p.Name), &genBinding{
+			expr: "props." + exportName(identName(p.Name)),
 			typ:  em.typeOf(p.Type, d.file),
 		})
 	}
 	for _, slot := range d.slots {
-		em.scope.declare(slot.Name.Name, &genBinding{
-			expr: "slots." + exportName(slot.Name.Name),
+		if slot == nil {
+			continue
+		}
+		em.scope.declare(identName(slot.Name), &genBinding{
+			expr: "slots." + exportName(identName(slot.Name)),
 			typ:  check.Trusted{Kind: markup.HTML},
 			slot: true,
 		})
@@ -219,11 +248,14 @@ func (em *emitter) emitProps(d *declInfo) {
 	em.linef("type %sProps struct {", d.name)
 	em.level++
 	for _, p := range d.params {
+		if p == nil {
+			continue
+		}
 		typ, ok := em.goType(p.Type, d.file)
 		if !ok {
 			continue
 		}
-		em.linef("%s %s", exportName(p.Name.Name), typ)
+		em.linef("%s %s", exportName(identName(p.Name)), typ)
 	}
 	em.level--
 	em.line("}")
@@ -233,7 +265,7 @@ func (em *emitter) emitProps(d *declInfo) {
 	em.level++
 	hasDefault := false
 	for _, p := range d.params {
-		if p.Default != nil {
+		if p != nil && p.Default != nil {
 			hasDefault = true
 			break
 		}
@@ -247,15 +279,15 @@ func (em *emitter) emitProps(d *declInfo) {
 	em.linef("return %sProps{", d.name)
 	em.level++
 	for _, p := range d.params {
-		if p.Default == nil {
+		if p == nil || p.Default == nil {
 			continue
 		}
 		v, ok := em.defaultExpr(p)
 		if !ok {
 			continue
 		}
-		em.directive(p.Default.Span())
-		em.linef("%s: %s,", exportName(p.Name.Name), v)
+		em.directive(exprSpan(p.Default, p.Span()))
+		em.linef("%s: %s,", exportName(identName(p.Name)), v)
 	}
 	em.level--
 	em.line("}")
@@ -266,9 +298,12 @@ func (em *emitter) emitProps(d *declInfo) {
 // defaultExpr renders a declared default. v0.1.0 accepts a literal so the
 // constructor stays an ordinary Go composite literal.
 func (em *emitter) defaultExpr(p *syntax.Param) (string, bool) {
+	if p == nil {
+		return "", false
+	}
 	lit, ok := p.Default.(*syntax.Literal)
-	if !ok {
-		em.report("LB4001", p.Default.Span(), "default for "+p.Name.Name+" must be a literal in v0.1.0")
+	if !ok || lit == nil {
+		em.report("LB4001", exprSpan(p.Default, p.Span()), "default for "+identName(p.Name)+" must be a literal in v0.1.0")
 		return "", false
 	}
 	return em.literalValue(lit, em.typeAt(lit)), true
@@ -336,21 +371,38 @@ func (em *emitter) writeNodes(nodes []syntax.Node, sink markup.Kind) {
 }
 
 func (em *emitter) writeNode(node syntax.Node, sink markup.Kind) {
+	if node == nil {
+		return
+	}
 	switch n := node.(type) {
 	case *syntax.Text:
-		em.line("bw.String(" + strconv.Quote(n.Value) + ")")
+		if n != nil {
+			em.line("bw.String(" + strconv.Quote(n.Value) + ")")
+		}
 	case *syntax.Interpolation:
-		em.writeInterpolation(n, sink)
+		if n != nil {
+			em.writeInterpolation(n, sink)
+		}
 	case *syntax.Element:
-		em.writeElement(n)
+		if n != nil {
+			em.writeElement(n)
+		}
 	case *syntax.If:
-		em.writeIf(n, sink)
+		if n != nil {
+			em.writeIf(n, sink)
+		}
 	case *syntax.For:
-		em.writeFor(n, sink)
+		if n != nil {
+			em.writeFor(n, sink)
+		}
 	case *syntax.Render:
-		em.writeRender(n, sink)
+		if n != nil {
+			em.writeRender(n, sink)
+		}
 	case *syntax.SlotFill:
-		em.writeNodes(n.Body, sink)
+		if n != nil {
+			em.writeNodes(n.Body, sink)
+		}
 	default:
 		em.report("LB4001", node.Span(), "cannot generate this node")
 	}
@@ -389,7 +441,9 @@ func (em *emitter) writeInterpolation(n *syntax.Interpolation, sink markup.Kind)
 func (em *emitter) writeElement(el *syntax.Element) {
 	em.line("bw.String(" + strconv.Quote("<"+el.Name) + ")")
 	for _, attr := range el.Attrs {
-		em.writeAttr(attr)
+		if attr != nil {
+			em.writeAttr(attr)
+		}
 	}
 	em.line("bw.String(" + strconv.Quote(">") + ")")
 	if isVoidElement(el.Name) {
@@ -409,6 +463,9 @@ func (em *emitter) writeElement(el *syntax.Element) {
 // writeAttr writes one attribute. Inline event handlers are rejected rather
 // than escaped: an author who wants behaviour writes a script.
 func (em *emitter) writeAttr(attr *syntax.Attribute) {
+	if attr == nil {
+		return
+	}
 	name := attr.Name
 	if strings.HasPrefix(name, "on") && len(name) > 2 {
 		em.report("LB1016", attr.Span(), "inline event handler "+name+" is not allowed")
@@ -446,6 +503,10 @@ func (em *emitter) writeURLAttr(name string, attr *syntax.Attribute) {
 		}
 	}
 	if len(parts) == 1 {
+		if parts[0] == nil {
+			em.line("bw.URL(\"\")")
+			return
+		}
 		op := em.operand(parts[0])
 		em.directive(parts[0].Span())
 		if kind, ok := trustedKind(op.typ); ok {
@@ -461,8 +522,13 @@ func (em *emitter) writeURLAttr(name string, attr *syntax.Attribute) {
 	}
 	exprs := make([]string, 0, len(parts))
 	for _, part := range parts {
+		if part == nil {
+			continue
+		}
 		if lit, ok := part.(*syntax.Literal); ok {
-			exprs = append(exprs, strconv.Quote(lit.Value))
+			if lit != nil {
+				exprs = append(exprs, strconv.Quote(lit.Value))
+			}
 			continue
 		}
 		op := em.operand(part)
@@ -487,7 +553,13 @@ func (em *emitter) writeURLAttr(name string, attr *syntax.Attribute) {
 func (em *emitter) writeSinkAttr(name string, attr *syntax.Attribute, sink markup.Kind) {
 	em.line("bw.String(" + strconv.Quote(" "+name+"=\"") + ")")
 	for _, part := range concatParts(attr.Value) {
+		if part == nil {
+			continue
+		}
 		if lit, ok := part.(*syntax.Literal); ok {
+			if lit == nil {
+				continue
+			}
 			em.line("bw.String(" + strconv.Quote(lit.Value) + ")")
 			continue
 		}
@@ -530,7 +602,7 @@ func (em *emitter) writeIf(n *syntax.If, sink markup.Kind) {
 			thenScope = em.scope.narrow(name)
 		}
 	}
-	em.directive(n.Cond.Span())
+	em.directive(exprSpan(n.Cond, n.Span()))
 	em.line("if " + cond + " {")
 	em.level++
 	saved := em.scope
@@ -555,9 +627,10 @@ func (em *emitter) writeIf(n *syntax.If, sink markup.Kind) {
 // language promises a defined iteration order.
 func (em *emitter) writeFor(n *syntax.For, sink markup.Kind) {
 	seq, typ := em.value(n.Expr)
+	span := exprSpan(n.Expr, n.Span())
 	switch t := typ.(type) {
 	case check.List:
-		em.directive(n.Expr.Span())
+		em.directive(span)
 		em.line("if len(" + seq + ") == 0 {")
 		em.level++
 		em.writeNodes(n.Empty, sink)
@@ -567,18 +640,21 @@ func (em *emitter) writeFor(n *syntax.For, sink markup.Kind) {
 		child := newGenScope(em.scope)
 		var locals []string
 		if len(n.Bindings) >= 2 {
-			key := goLocal(n.Bindings[0].Name)
-			value := goLocal(n.Bindings[1].Name)
-			em.directive(n.Expr.Span())
+			keyName := identName(n.Bindings[0])
+			valueName := identName(n.Bindings[1])
+			key := goLocal(keyName)
+			value := goLocal(valueName)
+			em.directive(span)
 			em.line("for " + key + ", " + value + " := range " + seq + " {")
-			child.declare(n.Bindings[0].Name, &genBinding{expr: key, typ: check.Basic{Name: "int"}})
-			child.declare(n.Bindings[1].Name, &genBinding{expr: value, typ: t.Elem})
+			child.declare(keyName, &genBinding{expr: key, typ: check.Basic{Name: "int"}})
+			child.declare(valueName, &genBinding{expr: value, typ: t.Elem})
 			locals = append(locals, key, value)
 		} else if len(n.Bindings) == 1 {
-			value := goLocal(n.Bindings[0].Name)
-			em.directive(n.Expr.Span())
+			valueName := identName(n.Bindings[0])
+			value := goLocal(valueName)
+			em.directive(span)
 			em.line("for _, " + value + " := range " + seq + " {")
-			child.declare(n.Bindings[0].Name, &genBinding{expr: value, typ: t.Elem})
+			child.declare(valueName, &genBinding{expr: value, typ: t.Elem})
 			locals = append(locals, value)
 		}
 		em.level++
@@ -601,16 +677,16 @@ func (em *emitter) writeFor(n *syntax.For, sink markup.Kind) {
 		keys := em.temp("keys")
 		keyVar := em.temp("key")
 		em.use("slices")
-		em.directive(n.Expr.Span())
+		em.directive(span)
 		em.line("if len(" + seq + ") == 0 {")
 		em.level++
 		em.writeNodes(n.Empty, sink)
 		em.level--
 		em.line("} else {")
 		em.level++
-		em.directive(n.Expr.Span())
+		em.directive(span)
 		em.line(keys + " := make([]" + keyType + ", 0, len(" + seq + "))")
-		em.directive(n.Expr.Span())
+		em.directive(span)
 		em.line("for k := range " + seq + " {")
 		em.level++
 		em.line(keys + " = append(" + keys + ", k)")
@@ -621,18 +697,20 @@ func (em *emitter) writeFor(n *syntax.For, sink markup.Kind) {
 		em.level++
 		child := newGenScope(em.scope)
 		if len(n.Bindings) >= 2 {
-			value := goLocal(n.Bindings[1].Name)
-			em.directive(n.Expr.Span())
+			valueName := identName(n.Bindings[1])
+			value := goLocal(valueName)
+			em.directive(span)
 			em.line(value + " := " + seq + "[" + keyVar + "]")
 			em.line("_ = " + value)
-			child.declare(n.Bindings[0].Name, &genBinding{expr: keyVar, typ: t.Key})
-			child.declare(n.Bindings[1].Name, &genBinding{expr: value, typ: t.Elem})
+			child.declare(identName(n.Bindings[0]), &genBinding{expr: keyVar, typ: t.Key})
+			child.declare(valueName, &genBinding{expr: value, typ: t.Elem})
 		} else if len(n.Bindings) == 1 {
-			value := goLocal(n.Bindings[0].Name)
-			em.directive(n.Expr.Span())
+			valueName := identName(n.Bindings[0])
+			value := goLocal(valueName)
+			em.directive(span)
 			em.line(value + " := " + seq + "[" + keyVar + "]")
 			em.line("_ = " + value)
-			child.declare(n.Bindings[0].Name, &genBinding{expr: value, typ: t.Elem})
+			child.declare(valueName, &genBinding{expr: value, typ: t.Elem})
 		}
 		saved := em.scope
 		em.scope = child
@@ -643,15 +721,15 @@ func (em *emitter) writeFor(n *syntax.For, sink markup.Kind) {
 		em.level--
 		em.line("}")
 	default:
-		em.report("LB4001", n.Expr.Span(), "cannot generate a loop over "+typ.String())
+		em.report("LB4001", span, "cannot generate a loop over "+typ.String())
 	}
 }
 
 // writeRender writes a slot, a trusted value or a call to a generated
 // template or component.
 func (em *emitter) writeRender(r *syntax.Render, sink markup.Kind) {
-	if call, ok := r.Target.(*syntax.Call); ok {
-		if id, ok := call.Fn.(*syntax.Ident); ok {
+	if call, ok := r.Target.(*syntax.Call); ok && call != nil {
+		if id, ok := call.Fn.(*syntax.Ident); ok && id != nil {
 			if d, ok := em.g.decls[id.Name]; ok {
 				if sink != markup.HTML {
 					em.report("LB3003", r.Span(), "@render of "+d.name+" is only valid in an HTML body")
@@ -662,7 +740,7 @@ func (em *emitter) writeRender(r *syntax.Render, sink markup.Kind) {
 			}
 		}
 	}
-	if id, ok := r.Target.(*syntax.Ident); ok {
+	if id, ok := r.Target.(*syntax.Ident); ok && id != nil {
 		if b, ok := em.scope.lookup(id.Name); ok && b.slot {
 			em.line("if " + b.expr + " != nil {")
 			em.level++
@@ -676,17 +754,18 @@ func (em *emitter) writeRender(r *syntax.Render, sink markup.Kind) {
 			return
 		}
 	}
+	targetSpan := exprSpan(r.Target, r.Span())
 	op := em.operand(r.Target)
 	if kind, ok := trustedKind(op.typ); ok {
 		if kind != sink {
-			em.report("LB3002", r.Target.Span(), "trusted "+kind.String()+" value written into "+sink.String())
+			em.report("LB3002", targetSpan, "trusted "+kind.String()+" value written into "+sink.String())
 			return
 		}
-		em.directive(r.Target.Span())
+		em.directive(targetSpan)
 		em.line("bw.String(" + op.expr + ".String())")
 		return
 	}
-	em.report("LB4001", r.Target.Span(), "cannot generate this render")
+	em.report("LB4001", targetSpan, "cannot generate this render")
 }
 
 // writeRenderDecl writes the props, fills and call for one generated
@@ -696,17 +775,20 @@ func (em *emitter) writeRenderDecl(r *syntax.Render, d *declInfo, call *syntax.C
 	propsVar := em.temp(lowerFirst(d.name) + "Props")
 	em.line(propsVar + " := New" + d.name + "Props()")
 	for i, arg := range call.Args {
+		if arg == nil {
+			continue
+		}
 		var field string
 		switch {
 		case arg.Name != nil:
 			field = exportName(arg.Name.Name)
-		case i < len(d.params):
-			field = exportName(d.params[i].Name.Name)
+		case i < len(d.params) && d.params[i] != nil:
+			field = exportName(identName(d.params[i].Name))
 		default:
 			continue
 		}
 		v, _ := em.value(arg.Value)
-		em.directive(arg.Value.Span())
+		em.directive(exprSpan(arg.Value, arg.Span()))
 		em.line(propsVar + "." + field + " = " + v)
 	}
 	if d.kind == check.ComponentSymbol {
@@ -714,10 +796,14 @@ func (em *emitter) writeRenderDecl(r *syntax.Render, d *declInfo, call *syntax.C
 		em.line(slotsVar + " := " + d.name + "Slots{}")
 		for _, node := range r.Body {
 			fill, ok := node.(*syntax.SlotFill)
-			if !ok {
+			if !ok || fill == nil {
 				continue
 			}
-			em.line(slotsVar + "." + exportName(fill.Name.Name) + " = func(ctx context.Context, w io.Writer) error {")
+			name := identName(fill.Name)
+			if name == "" {
+				continue
+			}
+			em.line(slotsVar + "." + exportName(name) + " = func(ctx context.Context, w io.Writer) error {")
 			em.level++
 			em.line("bw := markup.NewWriter(w)")
 			saved := em.scope

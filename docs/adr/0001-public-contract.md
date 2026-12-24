@@ -1244,23 +1244,27 @@ Section 14's descriptors now exist.
 Section 7's determinism promise now holds across folders, not only across two
 runs of the same checkout.
 
-1. **Module-relative source paths.** `libretto.Compile` and `libretto.Check`
-   parse a template with its path from the module root using `/` separators.
+1. **Full diagnostic and symbol paths.** `libretto.Compile` and
+   `libretto.Check` parse a template with its full source path, so diagnostics
+   and symbol spans keep that full path in text output, JSON and the Go API.
    When `Workspace.Dir` is empty, a relative `Config.Entry` is resolved against
    the working directory before the module root is discovered; an explicit
    `Workspace.Dir` keeps resolving a relative entry against itself. A symlink
-   on either side resolves to the same module-relative path. Diagnostics and
-   symbol spans reported by the facade therefore use the module-relative path.
-2. **Generated files.** `gen.Generate` writes the same normalized path in a
-   render comment, in `SourceMap.Mapping.Original.File`, and in the
-   `source-sha256` fingerprint alongside the lossless template content. A
-   `//line` directive names only the template's base name, because Go resolves
-   a relative directive against the generated file's directory, which is the
-   template package directory. Generated expression, control-flow and render
-   lines also carry `//line` directives for their template line, so `go build`,
-   `go vet` and panic traces name the real `.lbt` file and line, including under
-   `-trimpath`. A caller that hands `gen.Generate` an absolute source path keeps
-   only its base name in generated output.
+   on either side still resolves to the same generated path. `check.Info`
+   gained a `WorkspaceRoot` string field, set from `check.Options.WorkspaceRoot`,
+   so the generator can derive portable paths from the same parsed files.
+2. **Generated files.** `gen.Generate` normalizes each source path relative to
+   `check.Info.WorkspaceRoot` with `/` separators and writes it in a render
+   comment, in `SourceMap.Mapping.Original.File`, and in the `source-sha256`
+   fingerprint alongside the lossless template content. A `//line` directive
+   names only the template's base name, because Go resolves a relative
+   directive against the generated file's directory, which is the template
+   package directory. Generated expression, control-flow and render lines also
+   carry `//line` directives for their template line, so `go build`, `go vet`
+   and panic traces name the real `.lbt` file and line, including under
+   `-trimpath`. A caller that hands `gen.Generate` an absolute source path with
+   no usable workspace root, or outside the root, keeps only its base name in
+   generated output.
 3. **Staleness.** The fingerprint changes for every file generated before this
    amendment because it used the absolute path. Such files count as stale once
    and are refreshed by one `libretto compile`. Committed generated files in
@@ -1268,5 +1272,8 @@ runs of the same checkout.
 4. **Test runner.** The provisional test runner's generated test file names a
    fixture relative to the test file in its failure message instead of the
    developer's absolute path.
-
-No exported type or function signature changes.
+5. **Incomplete trees.** A malformed type expression such as `title: string?`
+   and other incomplete parse trees are reported as diagnostics instead of
+   panicking in the checker or generator, and the language server and MCP
+   server survive the same template. No exported function signature changes;
+   the only public API addition is the `check.Info.WorkspaceRoot` field.

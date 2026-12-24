@@ -18,6 +18,16 @@ to [Semantic Versioning](https://semver.org/).
   folder, from any working directory, through a symlink, or with an explicit
   `Workspace.Dir`. Generated files from earlier versions embed an absolute-path
   checksum and count as stale once until recompiled.
+- Diagnostics and symbol spans keep the full source path in text output, JSON
+  and the `Compile` and `Check` Go API, so reports from a nested directory name
+  a file that exists from there. Only generated files use portable
+  module-relative paths. `check.Info` gained a `WorkspaceRoot` field so the
+  generator can derive those paths from the same parsed files.
+- A malformed type expression such as `title: string?`, and other incomplete
+  parse trees, are reported as diagnostics instead of panicking in the checker
+  or generator. The language server and MCP server survive the same template.
+  Added `FuzzCompile`, which parses, checks and generates arbitrary input from
+  the grammar fixtures, and ran it for one minute without a crash.
 - The provisional test runner writes a test-relative fixture path into its
   generated test file's failure message instead of the developer's absolute
   path. ADR 0001 gained Proposed Amendment 9.

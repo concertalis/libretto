@@ -127,6 +127,7 @@ func Write(dir string, files []File) error {
 // generator holds one generation run.
 type generator struct {
 	info    *check.Info
+	root    string
 	files   []*syntax.File
 	sorted  []*syntax.File
 	imports map[string]importSpec
@@ -158,6 +159,7 @@ type declInfo struct {
 func newGenerator(files []*syntax.File, info *check.Info) *generator {
 	return &generator{
 		info:    info,
+		root:    info.WorkspaceRoot,
 		files:   files,
 		imports: map[string]importSpec{},
 		perFile: map[*syntax.File]map[string]string{},
@@ -170,18 +172,18 @@ func newGenerator(files []*syntax.File, info *check.Info) *generator {
 // map iteration.
 func (g *generator) collect() {
 	g.sorted = append([]*syntax.File(nil), g.files...)
-	sort.SliceStable(g.sorted, func(i, j int) bool { return sourcePath(g.sorted[i].Path) < sourcePath(g.sorted[j].Path) })
+	sort.SliceStable(g.sorted, func(i, j int) bool { return g.sourcePath(g.sorted[i].Path) < g.sourcePath(g.sorted[j].Path) })
 	h := sha256.New()
 	for _, f := range g.sorted {
 		g.perFile[f] = map[string]string{}
 		if f.Tree != nil {
-			h.Write([]byte(sourcePath(f.Path)))
+			h.Write([]byte(g.sourcePath(f.Path)))
 			h.Write([]byte{0})
 			h.Write(f.Tree.Print())
 			h.Write([]byte{0})
 			for _, node := range f.Tree.Nodes {
 				imp, ok := node.(*syntax.ImportDecl)
-				if !ok {
+				if !ok || imp == nil || imp.Name == nil {
 					continue
 				}
 				full := g.importPath(imp.Path)
@@ -195,16 +197,16 @@ func (g *generator) collect() {
 	g.hash = hex.EncodeToString(h.Sum(nil))
 	g.resolveImportNames()
 	if len(g.sorted) > 0 {
-		g.pkgName = packageNameFromPath(g.sorted[0].Path)
+		g.pkgName = packageNameFromPath(g.sourcePath(g.sorted[0].Path))
 	}
 	for _, f := range g.sorted {
 		switch {
-		case f.Template != nil:
+		case f.Template != nil && f.Template.Name != nil && f.Template.Name.Name != "":
 			g.addDecl(&declInfo{
 				file: f, tmpl: f.Template, name: f.Template.Name.Name,
 				params: f.Template.Params, kind: check.TemplateSymbol, span: f.Template.Span(),
 			})
-		case f.Component != nil:
+		case f.Component != nil && f.Component.Name != nil && f.Component.Name.Name != "":
 			g.addDecl(&declInfo{
 				file: f, comp: f.Component, name: f.Component.Name.Name,
 				params: f.Component.Props, slots: f.Component.Slots,
@@ -215,6 +217,9 @@ func (g *generator) collect() {
 }
 
 func (g *generator) addDecl(d *declInfo) {
+	if d == nil || d.name == "" {
+		return
+	}
 	if _, exists := g.decls[d.name]; !exists {
 		g.decls[d.name] = d
 	}
@@ -293,12 +298,25 @@ func isAbsoluteSlashPath(path string) bool {
 	return len(path) >= 2 && path[1] == ':'
 }
 
-// sourcePath is the portable module-relative path written into comments,
-// source maps and the fingerprint. A direct caller that hands Generate an
-// absolute path has no module root to name, so only its base name is kept.
-func sourcePath(path string) string {
+// sourcePath is the portable module-relative path a generated file writes into
+// comments, source maps and the fingerprint. Diagnostics and symbol spans keep
+// the full source path the checker saw.
+func (g *generator) sourcePath(path string) string {
+	return portableSourcePath(g.root, path)
+}
+
+// portableSourcePath renders path from root with forward slashes. A path that
+// is already relative stays as written, so direct callers of gen.Generate can
+// still pass package-relative paths. An absolute path with no usable root, or
+// outside the root, keeps only its base name so no local folder leaks.
+func portableSourcePath(root, path string) string {
 	s := slashPath(path)
 	if isAbsoluteSlashPath(s) {
+		if root != "" {
+			if rel, ok := relativeInside(root, path); ok {
+				return rel
+			}
+		}
 		return slashBase(s)
 	}
 	cleaned := pathpkg.Clean(s)
@@ -308,11 +326,34 @@ func sourcePath(path string) string {
 	return cleaned
 }
 
+// relativeInside renders path relative to root when it stays inside, resolving
+// symlinks on either side when the lexical paths do not line up.
+func relativeInside(root, path string) (string, bool) {
+	if rel, err := filepath.Rel(root, path); err == nil && !escapesRoot(rel) {
+		return filepath.ToSlash(rel), true
+	}
+	resolvedRoot, rootErr := filepath.EvalSymlinks(root)
+	resolvedPath, pathErr := filepath.EvalSymlinks(path)
+	if rootErr != nil || pathErr != nil {
+		return "", false
+	}
+	rel, err := filepath.Rel(resolvedRoot, resolvedPath)
+	if err != nil || escapesRoot(rel) {
+		return "", false
+	}
+	return filepath.ToSlash(rel), true
+}
+
+// escapesRoot reports whether a relative path leaves its root.
+func escapesRoot(rel string) bool {
+	return rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator))
+}
+
 // linePath is the name a //line directive uses. Go resolves a relative //line
 // name against the directory of the generated file, which is the template
 // package directory, so the template's base name names the real file.
 func linePath(path string) string {
-	return slashBase(sourcePath(path))
+	return slashBase(path)
 }
 
 // packageNameFromPath derives the generated package name from the directory a

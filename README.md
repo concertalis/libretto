@@ -58,7 +58,10 @@ name template paths from the module root with forward slashes, `//line`
 directives use the template's base name, and the `source-sha256` header hashes
 the module-relative path and template content. Generated files from earlier
 versions embed an absolute checksum and count as stale once until `libretto
-compile` regenerates them.
+compile` regenerates them. Diagnostics and symbol spans keep the full source
+path, so `libretto check` output from a nested directory still names a file an
+editor can open. A malformed type expression is reported as a diagnostic rather
+than crashing the compiler.
 
 An adapter that vendors the module can run `conformance.All(t)` in its own
 tests, or `conformance.Workspace(t, cfg)` for its own template package. Neither

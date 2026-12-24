@@ -71,16 +71,16 @@ func (s *genScope) narrow(name string) *genScope {
 // whether the test is negated.
 func existsSelector(e syntax.Expr) (string, bool, bool) {
 	negated := false
-	if u, ok := e.(*syntax.Unary); ok && u.Op == "!" {
+	if u, ok := e.(*syntax.Unary); ok && u != nil && u.Op == "!" {
 		negated = true
 		e = u.X
 	}
 	sel, ok := e.(*syntax.Selector)
-	if !ok || sel.Name != "exists" {
+	if !ok || sel == nil || sel.Name != "exists" {
 		return "", false, false
 	}
 	id, ok := sel.Receiver.(*syntax.Ident)
-	if !ok {
+	if !ok || id == nil {
 		return "", false, false
 	}
 	return id.Name, negated, true
@@ -89,8 +89,15 @@ func existsSelector(e syntax.Expr) (string, bool, bool) {
 // value renders an expression as Go. It returns the expression's template type
 // so the caller can choose an escaping method.
 func (em *emitter) value(e syntax.Expr) (string, check.Type) {
+	if e == nil {
+		em.report("LB4001", source.Span{}, "cannot generate this expression")
+		return "\"\"", check.Basic{Name: "string"}
+	}
 	switch e := e.(type) {
 	case *syntax.Ident:
+		if e == nil {
+			return "\"\"", check.Basic{Name: "string"}
+		}
 		if b, ok := em.scope.lookup(e.Name); ok {
 			if b.opt {
 				return "(*" + b.expr + ")", b.typ
@@ -99,11 +106,17 @@ func (em *emitter) value(e syntax.Expr) (string, check.Type) {
 		}
 		return goLocal(e.Name), em.typeAt(e)
 	case *syntax.Literal:
+		if e == nil {
+			return "\"\"", check.Basic{Name: "string"}
+		}
 		t := em.typeAt(e)
 		return em.literalValue(e, t), t
 	case *syntax.Selector:
+		if e == nil {
+			return "\"\"", check.Basic{Name: "string"}
+		}
 		if e.Name == "exists" {
-			if id, ok := e.Receiver.(*syntax.Ident); ok {
+			if id, ok := e.Receiver.(*syntax.Ident); ok && id != nil {
 				if b, ok := em.scope.lookup(id.Name); ok {
 					return b.expr + " != nil", check.Basic{Name: "bool"}
 				}
@@ -112,21 +125,36 @@ func (em *emitter) value(e syntax.Expr) (string, check.Type) {
 		recv, _ := em.value(e.Receiver)
 		return recv + "." + e.Name, em.typeAt(e)
 	case *syntax.Call:
+		if e == nil {
+			return "\"\"", check.Basic{Name: "string"}
+		}
 		fn, _ := em.value(e.Fn)
 		args := make([]string, 0, len(e.Args))
 		for _, arg := range e.Args {
+			if arg == nil {
+				continue
+			}
 			v, _ := em.value(arg.Value)
 			args = append(args, v)
 		}
 		return fn + "(" + strings.Join(args, ", ") + ")", em.typeAt(e)
 	case *syntax.Unary:
+		if e == nil {
+			return "\"\"", check.Basic{Name: "string"}
+		}
 		x, _ := em.value(e.X)
 		return e.Op + x, em.typeAt(e)
 	case *syntax.Binary:
+		if e == nil {
+			return "\"\"", check.Basic{Name: "string"}
+		}
 		x, _ := em.value(e.X)
 		y, _ := em.value(e.Y)
 		return x + " " + e.Op + " " + y, em.typeAt(e)
 	case *syntax.Concat:
+		if e == nil {
+			return "\"\"", check.Basic{Name: "string"}
+		}
 		parts := make([]string, 0, len(e.Parts))
 		for _, part := range e.Parts {
 			op := em.operand(part)
@@ -153,6 +181,9 @@ func (em *emitter) typeAt(e syntax.Expr) check.Type {
 // literalValue renders a literal as Go. The AST keeps decoded string text and
 // source text for numbers, so the type decides whether to quote it.
 func (em *emitter) literalValue(lit *syntax.Literal, typ check.Type) string {
+	if lit == nil {
+		return "\"\""
+	}
 	if b, ok := typ.(check.Basic); ok {
 		switch b.Name {
 		case "int", "decimal", "bool":
@@ -202,8 +233,14 @@ func trustedKind(t check.Type) (markup.Kind, bool) {
 // typeOf maps a type expression to the generator's type view. It is used for
 // scopes, where only Optional, List, Map and Trusted need to be distinguished.
 func (em *emitter) typeOf(e syntax.Expr, f *syntax.File) check.Type {
+	if e == nil {
+		return check.Basic{Name: "string"}
+	}
 	switch e := e.(type) {
 	case *syntax.Ident:
+		if e == nil {
+			return check.Basic{Name: "string"}
+		}
 		switch e.Name {
 		case "string":
 			return check.Basic{Name: "string"}
@@ -222,8 +259,11 @@ func (em *emitter) typeOf(e syntax.Expr, f *syntax.File) check.Type {
 		}
 		return check.Basic{Name: "string"}
 	case *syntax.Call:
+		if e == nil {
+			return check.Basic{Name: "string"}
+		}
 		id, ok := e.Fn.(*syntax.Ident)
-		if !ok {
+		if !ok || id == nil {
 			return check.Basic{Name: "string"}
 		}
 		switch id.Name {
@@ -249,8 +289,16 @@ func (em *emitter) typeOf(e syntax.Expr, f *syntax.File) check.Type {
 // goType maps a type expression to the Go spelling a props struct uses. A
 // module-relative import becomes a qualified name and marks the package used.
 func (em *emitter) goType(e syntax.Expr, f *syntax.File) (string, bool) {
+	if e == nil {
+		em.report("LB4001", source.Span{File: f.Path}, "missing type")
+		return "", false
+	}
 	switch e := e.(type) {
 	case *syntax.Ident:
+		if e == nil {
+			em.report("LB4001", source.Span{File: f.Path}, "missing type")
+			return "", false
+		}
 		switch e.Name {
 		case "string":
 			return "string", true
@@ -272,8 +320,12 @@ func (em *emitter) goType(e syntax.Expr, f *syntax.File) (string, bool) {
 		em.use(path)
 		return spec.name + "." + e.Name, true
 	case *syntax.Call:
+		if e == nil {
+			em.report("LB4001", source.Span{File: f.Path}, "missing type")
+			return "", false
+		}
 		id, ok := e.Fn.(*syntax.Ident)
-		if !ok {
+		if !ok || id == nil {
 			em.report("LB4001", e.Span(), "cannot map this type to Go")
 			return "", false
 		}

@@ -24,6 +24,9 @@ func (c *checker) valueExpr(e syntax.Expr, sc *scope) Type {
 
 // expr checks an expression and returns its type.
 func (c *checker) expr(e syntax.Expr, sc *scope) Type {
+	if e == nil {
+		return invalid{}
+	}
 	switch e := e.(type) {
 	case *syntax.Ident:
 		return c.ident(e, sc)
@@ -45,8 +48,20 @@ func (c *checker) expr(e syntax.Expr, sc *scope) Type {
 	}
 }
 
+// exprSpan returns an expression's span, or a fallback when the parser
+// recovered without an expression.
+func exprSpan(e syntax.Expr, fallback source.Span) source.Span {
+	if e == nil {
+		return fallback
+	}
+	return e.Span()
+}
+
 // ident resolves a name to its binding.
 func (c *checker) ident(id *syntax.Ident, sc *scope) Type {
+	if id == nil {
+		return invalid{}
+	}
 	if b, ok := sc.lookup(id.Name); ok {
 		if b.typeOnly {
 			c.report("LB2001", id.Span(), id.Name+" is a type and cannot be used as a value")
@@ -72,6 +87,9 @@ func (c *checker) ident(id *syntax.Ident, sc *scope) Type {
 // from. The AST keeps only the decoded text, and a string "42" is not the
 // integer 42.
 func (c *checker) literal(lit *syntax.Literal) Type {
+	if lit == nil {
+		return invalid{}
+	}
 	if tok, ok := c.tokens[c.file][lit.Span().Start]; ok {
 		switch tok.Kind {
 		case syntax.TokenString:
@@ -91,6 +109,9 @@ func (c *checker) literal(lit *syntax.Literal) Type {
 
 // selector checks a field access or an optional's exists property.
 func (c *checker) selector(sel *syntax.Selector, sc *scope) Type {
+	if sel == nil {
+		return invalid{}
+	}
 	recv := c.valueExpr(sel.Receiver, sc)
 	switch r := recv.(type) {
 	case Optional:
@@ -193,7 +214,14 @@ func editDistance(a, b string) int {
 
 // call checks a helper, component or template call.
 func (c *checker) call(call *syntax.Call, sc *scope) Type {
+	if call == nil {
+		return invalid{}
+	}
 	if id, ok := call.Fn.(*syntax.Ident); ok {
+		if id == nil {
+			c.report("LB2011", call.Span(), "only a named component, template or helper can be called")
+			return invalid{}
+		}
 		if d, ok := c.decls[id.Name]; ok {
 			c.checkArgs(d, call.Args, sc, id.Span())
 			return htmlType
@@ -208,7 +236,7 @@ func (c *checker) call(call *syntax.Call, sc *scope) Type {
 		c.report("LB2001", id.Span(), "unknown function "+id.Name)
 		return invalid{}
 	}
-	c.report("LB2011", call.Fn.Span(), "only a named component, template or helper can be called")
+	c.report("LB2011", exprSpan(call.Fn, call.Span()), "only a named component, template or helper can be called")
 	return invalid{}
 }
 
@@ -218,12 +246,15 @@ func (c *checker) checkHelper(id *syntax.Ident, sig Signature, args []*syntax.Ar
 		c.report("LB2011", id.Span(), id.Name+" takes "+itoa(len(sig.Params))+" arguments, got "+itoa(len(args)))
 	}
 	for i, arg := range args {
+		if arg == nil {
+			continue
+		}
 		got := c.valueExpr(arg.Value, sc)
 		if i >= len(sig.Params) {
 			continue
 		}
 		if !c.assignableValue(got, sig.Params[i], arg.Value) {
-			c.report("LB2002", arg.Value.Span(), "argument "+itoa(i+1)+" of "+id.Name+" is "+got.String()+", want "+sig.Params[i].String())
+			c.report("LB2002", exprSpan(arg.Value, arg.Span()), "argument "+itoa(i+1)+" of "+id.Name+" is "+got.String()+", want "+sig.Params[i].String())
 		}
 	}
 	if len(sig.Results) == 0 {
@@ -234,6 +265,9 @@ func (c *checker) checkHelper(id *syntax.Ident, sig Signature, args []*syntax.Ar
 
 // unary checks a prefix operator.
 func (c *checker) unary(u *syntax.Unary, sc *scope) Type {
+	if u == nil {
+		return invalid{}
+	}
 	x := c.valueExpr(u.X, sc)
 	switch u.Op {
 	case "!":
@@ -252,12 +286,15 @@ func (c *checker) unary(u *syntax.Unary, sc *scope) Type {
 
 // binary checks an infix operator.
 func (c *checker) binary(b *syntax.Binary, sc *scope) Type {
+	if b == nil {
+		return invalid{}
+	}
 	x := c.valueExpr(b.X, sc)
 	y := c.valueExpr(b.Y, sc)
 	switch b.Op {
 	case "&&", "||":
-		c.requireBool(x, b.X.Span(), "left operand of "+b.Op)
-		c.requireBool(y, b.Y.Span(), "right operand of "+b.Op)
+		c.requireBool(x, exprSpan(b.X, b.Span()), "left operand of "+b.Op)
+		c.requireBool(y, exprSpan(b.Y, b.Span()), "right operand of "+b.Op)
 		return boolType
 	case "==", "!=":
 		if !c.comparable(x, y) {
@@ -271,10 +308,10 @@ func (c *checker) binary(b *syntax.Binary, sc *scope) Type {
 		return boolType
 	case "+", "-", "*", "/", "%":
 		if !numeric(x) {
-			c.report("LB2002", b.X.Span(), "left operand of "+b.Op+" is "+x.String()+", want a number")
+			c.report("LB2002", exprSpan(b.X, b.Span()), "left operand of "+b.Op+" is "+x.String()+", want a number")
 		}
 		if !numeric(y) {
-			c.report("LB2002", b.Y.Span(), "right operand of "+b.Op+" is "+y.String()+", want a number")
+			c.report("LB2002", exprSpan(b.Y, b.Span()), "right operand of "+b.Op+" is "+y.String()+", want a number")
 		}
 		if basic, ok := x.(Basic); ok && numeric(x) {
 			return basic
@@ -288,10 +325,13 @@ func (c *checker) binary(b *syntax.Binary, sc *scope) Type {
 
 // concat checks a mixed attribute value. Each part must be writable as text.
 func (c *checker) concat(concat *syntax.Concat, sc *scope) Type {
+	if concat == nil {
+		return stringType
+	}
 	for _, part := range concat.Parts {
 		t := c.valueExpr(part, sc)
 		if !stringable(t) {
-			c.report("LB2002", part.Span(), t.String()+" cannot be written into a string")
+			c.report("LB2002", exprSpan(part, concat.Span()), t.String()+" cannot be written into a string")
 		}
 	}
 	return stringType
@@ -333,9 +373,17 @@ func (c *checker) requireBool(t Type, span source.Span, what string) {
 }
 
 // typeExpr resolves a type expression written in a declaration.
-func (c *checker) typeExpr(e syntax.Expr, f *syntax.File) Type {
+func (c *checker) typeExpr(e syntax.Expr, f *syntax.File, fallback source.Span) Type {
+	if e == nil {
+		c.report("LB2010", fallback, "expected a type")
+		return invalid{}
+	}
 	switch e := e.(type) {
 	case *syntax.Ident:
+		if e == nil {
+			c.report("LB2010", fallback, "expected a type")
+			return invalid{}
+		}
 		if t, ok := builtinType(e.Name); ok {
 			return t
 		}
@@ -349,7 +397,7 @@ func (c *checker) typeExpr(e syntax.Expr, f *syntax.File) Type {
 		c.report("LB2010", e.Span(), "unknown type "+e.Name)
 		return invalid{}
 	case *syntax.Call:
-		return c.typeCall(e, f)
+		return c.typeCall(e, f, fallback)
 	default:
 		c.report("LB2010", e.Span(), "expected a type")
 		return invalid{}
@@ -357,11 +405,21 @@ func (c *checker) typeExpr(e syntax.Expr, f *syntax.File) Type {
 }
 
 // typeCall resolves the type constructors: list, map, optional and enum.
-func (c *checker) typeCall(call *syntax.Call, f *syntax.File) Type {
+func (c *checker) typeCall(call *syntax.Call, f *syntax.File, fallback source.Span) Type {
+	if call == nil {
+		c.report("LB2010", fallback, "expected a type")
+		return invalid{}
+	}
 	id, ok := call.Fn.(*syntax.Ident)
-	if !ok {
+	if !ok || id == nil {
 		c.report("LB2010", call.Span(), "expected a type")
 		return invalid{}
+	}
+	argSpan := func(i int) source.Span {
+		if i < len(call.Args) && call.Args[i] != nil && call.Args[i].Value != nil {
+			return call.Args[i].Value.Span()
+		}
+		return call.Span()
 	}
 	switch id.Name {
 	case "list":
@@ -369,23 +427,40 @@ func (c *checker) typeCall(call *syntax.Call, f *syntax.File) Type {
 			c.report("LB2010", call.Span(), "list takes one type")
 			return invalid{}
 		}
-		return List{Elem: c.typeExpr(call.Args[0].Value, f)}
+		seg := argSpan(0)
+		var elem syntax.Expr
+		if call.Args[0] != nil {
+			elem = call.Args[0].Value
+		}
+		return List{Elem: c.typeExpr(elem, f, seg)}
 	case "optional":
 		if len(call.Args) != 1 {
 			c.report("LB2010", call.Span(), "optional takes one type")
 			return invalid{}
 		}
-		return Optional{Elem: c.typeExpr(call.Args[0].Value, f)}
+		seg := argSpan(0)
+		var elem syntax.Expr
+		if call.Args[0] != nil {
+			elem = call.Args[0].Value
+		}
+		return Optional{Elem: c.typeExpr(elem, f, seg)}
 	case "map":
 		if len(call.Args) != 2 {
 			c.report("LB2010", call.Span(), "map takes a key type and a value type")
 			return invalid{}
 		}
-		key := c.typeExpr(call.Args[0].Value, f)
-		if !validMapKey(key) {
-			c.report("LB2010", call.Args[0].Value.Span(), "map key must be string, int or decimal, not "+key.String())
+		var keyExpr, elemExpr syntax.Expr
+		if call.Args[0] != nil {
+			keyExpr = call.Args[0].Value
 		}
-		return Map{Key: key, Elem: c.typeExpr(call.Args[1].Value, f)}
+		if call.Args[1] != nil {
+			elemExpr = call.Args[1].Value
+		}
+		key := c.typeExpr(keyExpr, f, argSpan(0))
+		if !validMapKey(key) {
+			c.report("LB2010", argSpan(0), "map key must be string, int or decimal, not "+key.String())
+		}
+		return Map{Key: key, Elem: c.typeExpr(elemExpr, f, argSpan(1))}
 	case "enum":
 		return c.enumType(call, f)
 	default:
@@ -398,9 +473,13 @@ func (c *checker) typeCall(call *syntax.Call, f *syntax.File) Type {
 func (c *checker) enumType(call *syntax.Call, _ *syntax.File) Type {
 	values := make([]string, 0, len(call.Args))
 	for _, arg := range call.Args {
+		if arg == nil {
+			c.report("LB2015", call.Span(), "enum values must be string literals")
+			continue
+		}
 		lit, ok := arg.Value.(*syntax.Literal)
-		if !ok || c.literal(lit) != stringType {
-			c.report("LB2015", arg.Value.Span(), "enum values must be string literals")
+		if !ok || lit == nil || c.literal(lit) != stringType {
+			c.report("LB2015", exprSpan(arg.Value, arg.Span()), "enum values must be string literals")
 			continue
 		}
 		values = append(values, lit.Value)

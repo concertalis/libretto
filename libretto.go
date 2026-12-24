@@ -153,11 +153,7 @@ func analyse(ctx context.Context, cfg Config) (*analysis, error) {
 		if err != nil {
 			return nil, fmt.Errorf("libretto: read %s: %w", path, err)
 		}
-		name, err := moduleRelative(root, path)
-		if err != nil {
-			return nil, err
-		}
-		parsed, diags := syntax.Parse(source.File{Name: name, Content: content})
+		parsed, diags := syntax.Parse(source.File{Name: path, Content: content})
 		a.diags = append(a.diags, diags...)
 		a.files = append(a.files, parsed)
 	}
@@ -237,32 +233,6 @@ func resolveEntry(cfg Config) (string, string, error) {
 		return "", "", err
 	}
 	return root, entry, nil
-}
-
-// moduleRelative renders a source file path from the module root with forward
-// slashes, so generated code never names the developer's folder. Resolving
-// both sides handles a symlink on either the workspace or the entry.
-func moduleRelative(root, path string) (string, error) {
-	rel, err := filepath.Rel(root, path)
-	if err == nil && !escapesRoot(rel) {
-		return filepath.ToSlash(rel), nil
-	}
-	resolvedRoot, rootErr := filepath.EvalSymlinks(root)
-	resolvedPath, pathErr := filepath.EvalSymlinks(path)
-	if rootErr == nil && pathErr == nil {
-		if inside, relErr := filepath.Rel(resolvedRoot, resolvedPath); relErr == nil && !escapesRoot(inside) {
-			return filepath.ToSlash(inside), nil
-		}
-	}
-	if err != nil {
-		return "", fmt.Errorf("libretto: path %s relative to workspace %s: %w", path, root, err)
-	}
-	return "", fmt.Errorf("libretto: %s is outside workspace %s", path, root)
-}
-
-// escapesRoot reports whether a relative path leaves its root.
-func escapesRoot(rel string) bool {
-	return rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
 // findModuleRoot walks up from start to the first directory holding go.mod.

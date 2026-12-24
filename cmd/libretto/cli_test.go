@@ -101,6 +101,63 @@ func TestCompileDryRunJSON(t *testing.T) {
 	}
 }
 
+func TestCheckReportsFullPathsFromNestedDirectory(t *testing.T) {
+	root := t.TempDir()
+	writeModule(t, root)
+	write(t, root, "internal/views/broken.lbt", "@template Broken(title: string)\n<h1>{{ missing }}</h1>\n")
+	broken := filepath.Join(root, "internal", "views", "broken.lbt")
+	t.Chdir(filepath.Join(root, "internal"))
+
+	code, out := captureStdout(t, func() int {
+		return run([]string{"check", "--format=json", "./views"})
+	})
+	if code != exitFailure {
+		t.Fatalf("json exit = %d, want %d\n%s", code, exitFailure, out)
+	}
+	var report struct {
+		Diagnostics []struct {
+			File string `json:"file"`
+			Code string `json:"code"`
+		} `json:"diagnostics"`
+	}
+	if err := json.Unmarshal([]byte(out), &report); err != nil {
+		t.Fatalf("json: %v\n%s", err, out)
+	}
+	if len(report.Diagnostics) == 0 {
+		t.Fatalf("no diagnostics:\n%s", out)
+	}
+	for _, d := range report.Diagnostics {
+		if d.File != broken {
+			t.Fatalf("json diagnostic file = %q, want %q", d.File, broken)
+		}
+	}
+
+	code, errOut := captureStderr(t, func() int {
+		return run([]string{"check", "./views"})
+	})
+	if code != exitFailure {
+		t.Fatalf("text exit = %d, want %d\n%s", code, exitFailure, errOut)
+	}
+	if !strings.Contains(errOut, broken+":2:") {
+		t.Fatalf("text diagnostic did not name %s:2:\n%s", broken, errOut)
+	}
+}
+
+func TestCheckReportsDiagnosticForMalformedType(t *testing.T) {
+	dir := t.TempDir()
+	writeModule(t, dir)
+	write(t, dir, "views/list_page.lbt", "@template ListPage(names: []string, title: string?)\n<ul></ul>\n")
+	code, errOut := captureStderr(t, func() int {
+		return run([]string{"check", filepath.Join(dir, "views")})
+	})
+	if code != exitFailure {
+		t.Fatalf("exit = %d, want %d\n%s", code, exitFailure, errOut)
+	}
+	if strings.TrimSpace(errOut) == "" {
+		t.Fatal("malformed type produced no diagnostic")
+	}
+}
+
 func TestCompileIsByteStableAcrossFoldersAndWorkingDirectories(t *testing.T) {
 	rootA := filepath.Join(t.TempDir(), "a")
 	rootB := filepath.Join(t.TempDir(), "deep", "b")
@@ -205,6 +262,34 @@ func captureStdout(t *testing.T, fn func() int) (int, string) {
 		t.Fatalf("close: %v", closeErr)
 	}
 	os.Stdout = old
+	content := <-done
+	if readErr != nil {
+		t.Fatalf("read: %v", readErr)
+	}
+	return code, content
+}
+
+// captureStderr runs fn with os.Stderr redirected to a pipe.
+func captureStderr(t *testing.T, fn func() int) (int, string) {
+	t.Helper()
+	old := os.Stderr
+	read, write, err := os.Pipe()
+	if err != nil {
+		t.Fatalf("pipe: %v", err)
+	}
+	os.Stderr = write
+	var readErr error
+	done := make(chan string, 1)
+	go func() {
+		content, err := io.ReadAll(read)
+		readErr = err
+		done <- string(content)
+	}()
+	code := fn()
+	if closeErr := write.Close(); closeErr != nil {
+		t.Fatalf("close: %v", closeErr)
+	}
+	os.Stderr = old
 	content := <-done
 	if readErr != nil {
 		t.Fatalf("read: %v", readErr)

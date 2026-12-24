@@ -73,6 +73,10 @@ type Info struct {
 	// ModulePath is the Go module the files resolved against. The generator
 	// needs it to turn a module-relative @import path into a Go import path.
 	ModulePath string
+	// WorkspaceRoot is the module root the files resolved against. The
+	// generator uses it to make source paths portable in generated output,
+	// while diagnostics and symbol spans keep the full source path.
+	WorkspaceRoot string
 }
 
 // Resolve type-checks the given files as one template package. It never panics
@@ -80,7 +84,7 @@ type Info struct {
 // a caller can use the partial analysis.
 func Resolve(files []*syntax.File, opts Options) (*Info, diag.List) {
 	c := &checker{
-		info:    &Info{Types: map[syntax.Node]Type{}, Symbols: map[string]Symbol{}, ModulePath: opts.ModulePath},
+		info:    &Info{Types: map[syntax.Node]Type{}, Symbols: map[string]Symbol{}, ModulePath: opts.ModulePath, WorkspaceRoot: opts.WorkspaceRoot},
 		opts:    opts,
 		files:   files,
 		decls:   map[string]*decl{},
@@ -173,9 +177,12 @@ func (c *checker) loadImports(files []*syntax.File) {
 	byPath := map[string][]importRef{}
 	for _, f := range files {
 		c.imports[f] = map[string]imported{}
+		if f == nil || f.Tree == nil {
+			continue
+		}
 		for _, node := range f.Tree.Nodes {
 			imp, ok := node.(*syntax.ImportDecl)
-			if !ok {
+			if !ok || imp == nil || imp.Name == nil {
 				continue
 			}
 			path := c.packagePath(imp.Path)
@@ -295,6 +302,9 @@ func (c *checker) collect(files []*syntax.File) {
 
 func (c *checker) collectTemplate(f *syntax.File) {
 	t := f.Template
+	if t == nil {
+		return
+	}
 	name := identName(t.Name)
 	if name == "" {
 		return
@@ -320,6 +330,9 @@ func (c *checker) collectTemplate(f *syntax.File) {
 
 func (c *checker) collectComponent(f *syntax.File) {
 	comp := f.Component
+	if comp == nil {
+		return
+	}
 	name := identName(comp.Name)
 	if name == "" {
 		return
@@ -364,12 +377,15 @@ func (c *checker) recordMembers(d *decl) {
 func (c *checker) resolveFields(params []*syntax.Param, f *syntax.File) []*field {
 	fields := make([]*field, 0, len(params))
 	for _, p := range params {
+		if p == nil {
+			continue
+		}
 		name := identName(p.Name)
-		typ := c.typeExpr(p.Type, f)
+		typ := c.typeExpr(p.Type, f, p.Span())
 		if p.Default != nil {
 			def := c.valueExpr(p.Default, fileScope(c, f))
 			if !c.assignableValue(def, typ, p.Default) {
-				c.report("LB2002", p.Default.Span(), "default for "+name+" is "+def.String()+", want "+typ.String())
+				c.report("LB2002", exprSpan(p.Default, p.Span()), "default for "+name+" is "+def.String()+", want "+typ.String())
 			}
 			fields = append(fields, &field{name: name, typ: typ, def: def, span: p.Span()})
 			continue
@@ -381,10 +397,13 @@ func (c *checker) resolveFields(params []*syntax.Param, f *syntax.File) []*field
 
 // resolveSlot resolves one slot declaration.
 func (c *checker) resolveSlot(d *decl, s *syntax.Slot) {
+	if s == nil {
+		return
+	}
 	name := identName(s.Name)
-	typ := c.typeExpr(s.Type, d.file)
+	typ := c.typeExpr(s.Type, d.file, s.Span())
 	if !assignable(typ, htmlType) {
-		c.report("LB2002", s.Type.Span(), "slot "+d.name+"."+name+" must be HTML, not "+typ.String())
+		c.report("LB2002", exprSpan(s.Type, s.Span()), "slot "+d.name+"."+name+" must be HTML, not "+typ.String())
 	}
 	d.slots = append(d.slots, &slotField{name: name, typ: typ, span: s.Span(), required: s.Required})
 }

@@ -291,6 +291,22 @@ func TestSourceMapPointsAtInterpolation(t *testing.T) {
 	t.Fatalf("no mapping at generated line %d: %+v", wantLine, maps[0].Entries)
 }
 
+func TestGenerateToleratesIncompleteTrees(t *testing.T) {
+	sources := []string{
+		"@template T(a: string?)\n<p>{{ a }}</p>\n",
+		"@template T()\n@if\n@end\n@for x in\n@end\n@render\n{{ }}\n",
+		"@component C()\n@slot body: ? required\n<p></p>\n",
+	}
+	for _, src := range sources {
+		file, _ := syntax.Parse(source.File{Name: "broken.lbt", Content: []byte(src)})
+		info, _ := check.Resolve([]*syntax.File{file}, check.Options{ModulePath: fixtureModule})
+		if info == nil {
+			t.Fatalf("%q: Resolve returned nil Info", src)
+		}
+		_, _, _ = gen.Generate([]*syntax.File{file}, info)
+	}
+}
+
 func TestWriteRejectsEscapingPath(t *testing.T) {
 	err := gen.Write(t.TempDir(), []gen.File{{Path: "../escape.go", Content: []byte("package x")}})
 	if err == nil {

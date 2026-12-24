@@ -135,6 +135,31 @@ func dump(diags diag.List) string {
 	return b.String()
 }
 
+func TestMalformedTypeExpressionsAreDiagnostics(t *testing.T) {
+	sources := []string{
+		"@template ListPage(names: []string, title: string?)\n<ul></ul>\n",
+		"@template T(a: list())\n<p></p>\n",
+		"@template T(a: map(string))\n<p></p>\n",
+		"@template T(a: optional())\n<p></p>\n",
+		"@template T(a: enum())\n<p></p>\n",
+		"@component C()\n@slot body: ? required\n<p></p>\n",
+		"@template T()\n@if\n@end\n@for x in\n@end\n@render\n{{ }}\n",
+	}
+	for _, src := range sources {
+		file, parseDiags := syntax.Parse(source.File{Name: "broken.lbt", Content: []byte(src)})
+		info, checkDiags := check.Resolve([]*syntax.File{file}, check.Options{})
+		if info == nil {
+			t.Fatalf("%q: Resolve returned nil Info", src)
+		}
+		all := make(diag.List, 0, len(parseDiags)+len(checkDiags))
+		all = append(all, parseDiags...)
+		all = append(all, checkDiags...)
+		if !all.HasErrors() {
+			t.Fatalf("%q: no error diagnostic", src)
+		}
+	}
+}
+
 func TestSpecificationExamplesTypeCheck(t *testing.T) {
 	root := workspace(t, nil)
 	_, diags := resolve(t, root, map[string]string{

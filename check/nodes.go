@@ -14,23 +14,40 @@ func (c *checker) body(nodes []syntax.Node, sc *scope) {
 
 // node checks one body node.
 func (c *checker) node(node syntax.Node, sc *scope) {
+	if node == nil {
+		return
+	}
 	switch n := node.(type) {
 	case *syntax.Text:
 		// Literal text carries no names or types.
 	case *syntax.Element:
-		c.element(n, sc)
+		if n != nil {
+			c.element(n, sc)
+		}
 	case *syntax.Interpolation:
+		if n == nil {
+			return
+		}
 		t := c.valueExpr(n.Expr, sc)
 		if !stringable(t) {
 			c.report("LB2002", n.Span(), t.String()+" cannot be written into HTML")
 		}
 	case *syntax.If:
-		c.ifNode(n, sc)
+		if n != nil {
+			c.ifNode(n, sc)
+		}
 	case *syntax.For:
-		c.forNode(n, sc)
+		if n != nil {
+			c.forNode(n, sc)
+		}
 	case *syntax.Render:
-		c.render(n, sc)
+		if n != nil {
+			c.render(n, sc)
+		}
 	case *syntax.SlotFill:
+		if n == nil {
+			return
+		}
 		// A fill is checked by its render; outside one the parser has already
 		// rejected it.
 		c.body(n.Body, sc)
@@ -40,7 +57,7 @@ func (c *checker) node(node syntax.Node, sc *scope) {
 // element checks an element's attributes and body.
 func (c *checker) element(el *syntax.Element, sc *scope) {
 	for _, attr := range el.Attrs {
-		if attr.Value == nil {
+		if attr == nil || attr.Value == nil {
 			continue
 		}
 		t := c.valueExpr(attr.Value, sc)
@@ -55,7 +72,7 @@ func (c *checker) element(el *syntax.Element, sc *scope) {
 // it exists.
 func (c *checker) ifNode(n *syntax.If, sc *scope) {
 	cond := c.valueExpr(n.Cond, sc)
-	c.requireBool(cond, n.Cond.Span(), "condition")
+	c.requireBool(cond, exprSpan(n.Cond, n.Span()), "condition")
 	thenScope, elseScope := sc, sc
 	if name, negated, ok := existsSelector(n.Cond); ok {
 		if negated {
@@ -72,16 +89,16 @@ func (c *checker) ifNode(n *syntax.If, sc *scope) {
 // is negated.
 func existsSelector(e syntax.Expr) (string, bool, bool) {
 	negated := false
-	if u, ok := e.(*syntax.Unary); ok && u.Op == "!" {
+	if u, ok := e.(*syntax.Unary); ok && u != nil && u.Op == "!" {
 		negated = true
 		e = u.X
 	}
 	sel, ok := e.(*syntax.Selector)
-	if !ok || sel.Name != "exists" {
+	if !ok || sel == nil || sel.Name != "exists" {
 		return "", false, false
 	}
 	id, ok := sel.Receiver.(*syntax.Ident)
-	if !ok {
+	if !ok || id == nil {
 		return "", false, false
 	}
 	return id.Name, negated, true
@@ -109,14 +126,14 @@ func (c *checker) forNode(n *syntax.For, sc *scope) {
 	case List:
 		if len(n.Bindings) == 1 {
 			c.bindLoop(body, sc, n.Bindings[0], s.Elem)
-		} else {
+		} else if len(n.Bindings) >= 2 {
 			c.bindLoop(body, sc, n.Bindings[0], intType)
 			c.bindLoop(body, sc, n.Bindings[1], s.Elem)
 		}
 	case Map:
 		if len(n.Bindings) == 1 {
 			c.bindLoop(body, sc, n.Bindings[0], s.Elem)
-		} else {
+		} else if len(n.Bindings) >= 2 {
 			c.bindLoop(body, sc, n.Bindings[0], s.Key)
 			c.bindLoop(body, sc, n.Bindings[1], s.Elem)
 		}
@@ -126,7 +143,7 @@ func (c *checker) forNode(n *syntax.For, sc *scope) {
 		if len(n.Bindings) > 2 {
 			c.report("LB2011", n.Span(), "a loop declares at most two bindings")
 		}
-		c.report("LB2002", n.Expr.Span(), "cannot loop over "+seq.String()+"; want a list or a map")
+		c.report("LB2002", exprSpan(n.Expr, n.Span()), "cannot loop over "+seq.String()+"; want a list or a map")
 		for _, id := range n.Bindings {
 			c.bindLoop(body, sc, id, invalid{})
 		}
@@ -149,8 +166,8 @@ func (c *checker) bindLoop(body, outer *scope, id *syntax.Ident, typ Type) {
 // render checks an @render. A component or template target takes fills and
 // named arguments; anything else is a slot and must be HTML.
 func (c *checker) render(r *syntax.Render, sc *scope) {
-	if call, ok := r.Target.(*syntax.Call); ok {
-		if id, ok := call.Fn.(*syntax.Ident); ok {
+	if call, ok := r.Target.(*syntax.Call); ok && call != nil {
+		if id, ok := call.Fn.(*syntax.Ident); ok && id != nil {
 			if d, ok := c.decls[id.Name]; ok {
 				c.checkArgs(d, call.Args, sc, id.Span())
 				c.fill(d, r, sc)
@@ -162,12 +179,12 @@ func (c *checker) render(r *syntax.Render, sc *scope) {
 	t := c.valueExpr(r.Target, sc)
 	switch t.(type) {
 	case Optional:
-		c.report("LB2009", r.Target.Span(), "cannot render "+targetName(r.Target)+" ("+t.String()+"); narrow it with .exists first")
+		c.report("LB2009", exprSpan(r.Target, r.Span()), "cannot render "+targetName(r.Target)+" ("+t.String()+"); narrow it with .exists first")
 	case Trusted:
 		// A trusted value is already output.
 	case invalid:
 	default:
-		c.report("LB2002", r.Target.Span(), "cannot render "+t.String()+"; want HTML or a component")
+		c.report("LB2002", exprSpan(r.Target, r.Span()), "cannot render "+t.String()+"; want HTML or a component")
 	}
 	if len(r.Body) > 0 {
 		c.report("LB2007", r.Span(), "fills are only allowed on a component render")
@@ -179,8 +196,14 @@ func (c *checker) render(r *syntax.Render, sc *scope) {
 func targetName(e syntax.Expr) string {
 	switch e := e.(type) {
 	case *syntax.Ident:
+		if e == nil {
+			return "this value"
+		}
 		return e.Name
 	case *syntax.Selector:
+		if e == nil {
+			return "this value"
+		}
 		return targetName(e.Receiver) + "." + e.Name
 	default:
 		return "this value"
@@ -201,8 +224,12 @@ func (c *checker) fill(d *decl, r *syntax.Render, sc *scope) {
 	seen := map[string]bool{}
 	for _, node := range r.Body {
 		fill, ok := node.(*syntax.SlotFill)
-		if !ok {
-			c.report("LB2007", node.Span(), d.kind.String()+" "+d.name+" fills must be @slot blocks")
+		if !ok || fill == nil {
+			span := r.Span()
+			if node != nil {
+				span = node.Span()
+			}
+			c.report("LB2007", span, d.kind.String()+" "+d.name+" fills must be @slot blocks")
 			continue
 		}
 		name := identName(fill.Name)
@@ -239,6 +266,9 @@ func (c *checker) checkArgs(d *decl, args []*syntax.Argument, sc *scope, span so
 	bound := make([]bool, len(d.params))
 	seen := map[string]bool{}
 	for i, arg := range args {
+		if arg == nil {
+			continue
+		}
 		var index int
 		if arg.Name != nil {
 			name := arg.Name.Name
@@ -267,13 +297,13 @@ func (c *checker) checkArgs(d *decl, args []*syntax.Argument, sc *scope, span so
 		bound[index] = true
 		got := c.valueExpr(arg.Value, sc)
 		if enum, ok := want.typ.(Enum); ok {
-			if lit, ok := arg.Value.(*syntax.Literal); ok && c.literal(lit) == stringType && !contains(enum.Values, lit.Value) {
-				c.report("LB2015", arg.Value.Span(), "prop "+want.name+" of "+d.name+" must be one of "+enum.String()+", got \""+lit.Value+"\"")
+			if lit, ok := arg.Value.(*syntax.Literal); ok && lit != nil && c.literal(lit) == stringType && !contains(enum.Values, lit.Value) {
+				c.report("LB2015", exprSpan(arg.Value, arg.Span()), "prop "+want.name+" of "+d.name+" must be one of "+enum.String()+", got \""+lit.Value+"\"")
 				continue
 			}
 		}
 		if !c.assignableValue(got, want.typ, arg.Value) {
-			c.report("LB2002", arg.Value.Span(), "prop "+want.name+" of "+d.name+" is "+got.String()+", want "+want.typ.String())
+			c.report("LB2002", exprSpan(arg.Value, arg.Span()), "prop "+want.name+" of "+d.name+" is "+got.String()+", want "+want.typ.String())
 		}
 	}
 	for i, p := range d.params {
